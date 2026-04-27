@@ -1,7 +1,11 @@
-function App() {
-  return <h1 className="text-blue-500 text-3xl">
-  Test Installation Tailwind CSS with React and Vite
-</h1>;
-}
+import { GridBackground } from './components/GridBackground';
+import { Login } from './pages/Login';
 
-export default App;
+export default function App() {
+  return (
+    <div className="min-h-screen w-full overflow-hidden bg-black">
+      <GridBackground />
+      <Login />
+    </div>
+  );
+}
