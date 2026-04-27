@@ -28,7 +28,7 @@ const { svg } = await mermaid.render('erd-svg', `erDiagram
     uuid id PK
     string email UK
     string password_hash
-    string username
+    string username UK
     string role
     boolean is_active
     int login_attempts
@@ -44,11 +44,11 @@ const { svg } = await mermaid.render('erd-svg', `erDiagram
     text description
     string company_name
     string company_logo_url
+    string company_website_url
     string location
     string contract_type
     int salary_min
     int salary_max
-    string salary_currency
     date published_at
     date expires_at
     string original_url
@@ -60,13 +60,11 @@ const { svg } = await mermaid.render('erd-svg', `erDiagram
     uuid id PK
     uuid offer_id FK
     string tag
-    string source
-    float confidence
   }
   OFFER_AI_DATA {
     uuid id PK
     uuid offer_id FK
-    string[] keywords
+    text keywords
     string category
     float relevance_score
     text summary
@@ -76,7 +74,6 @@ const { svg } = await mermaid.render('erd-svg', `erDiagram
     uuid id PK
     uuid user_id FK
     uuid offer_id FK
-    text notes
     timestamp saved_at
   }
   INGESTION_LOGS {
@@ -85,14 +82,16 @@ const { svg } = await mermaid.render('erd-svg', `erDiagram
     string status
     int offers_fetched
     int offers_inserted
-    text error_message
+    int offers_updated
+    float duration_avg_ms
+    text errors
     timestamp started_at
     timestamp ended_at
   }
   USERS ||--o{ SAVED_OFFERS : saves
   OFFERS ||--o{ SAVED_OFFERS : saved_in
   OFFERS ||--o{ OFFER_TAGS : has
-  OFFERS ||--|{ OFFER_AI_DATA : enriched_by
+  OFFERS ||--o| OFFER_AI_DATA : enriched_by
 `);
 document.getElementById('erd').innerHTML = svg;
 document.querySelectorAll('#erd svg.erDiagram .node').forEach(node => {
