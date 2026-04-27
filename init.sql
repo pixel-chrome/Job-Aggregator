@@ -1,9 +1,3 @@
-CREATE DATABASE IF NOT EXISTS db_jobaggregator
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE db_jobaggregator;
-
 CREATE TABLE IF NOT EXISTS users (
     id            CHAR(36)     NOT NULL DEFAULT (UUID()),
     email         VARCHAR(255) NOT NULL,
