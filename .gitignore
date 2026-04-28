@@ -1,3 +1,6 @@
-nodes_modules/
+frontend/node_modules/
 .env
 _pycache_/
+/generated/prisma
+backend/node_modules/
+node_modules/
