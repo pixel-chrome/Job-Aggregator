@@ -1,11 +1,7 @@
-import { GridBackground } from './components/GridBackground';
-import { Login } from './pages/Login';
+import PagePrincipale from './pages/page_principale';
 
-export default function App() {
-  return (
-    <div className="min-h-screen w-full overflow-hidden bg-black">
-      <GridBackground />
-      <Login />
-    </div>
-  );
+function App() {
+  return <PagePrincipale />
 }
+
+export default App;
