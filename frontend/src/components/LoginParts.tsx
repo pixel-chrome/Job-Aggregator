@@ -196,25 +196,57 @@ function LoginFooter() {
 }
 
 function LoginFormFields() {
-  const handleNothing = () => undefined;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
+  
+  const [activeField, setActiveField] = useState<'email' | 'password' | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      const response = await fetch('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(`❌ Erreur: ${data.message}`);
+      } else {
+        alert("✅ AUTHENTICATED");
+        localStorage.setItem('token', data.token);
+      }
+    } catch (error) {
+      alert("📡 Server offline. Check backend.");
+    }
+  };
 
   return (
-    <form className="space-y-5" onSubmit={e => e.preventDefault()}>
+    <form className="space-y-5" onSubmit={handleSubmit}>
       <AuthField
         label="EMAIL_ADDRESS"
         icon={MailSvg}
-        isActive={false}
-        value=""
-        onChange={handleNothing}
-        onFocus={handleNothing}
-        onBlur={handleNothing}
+        isActive={activeField === 'email'}
+        value={email}
+        onChange={setEmail} // On met à jour l'email
+        onFocus={() => setActiveField('email')}
+        onBlur={() => setActiveField(null)}
         type="email"
         placeholder="operator@gmail.com"
         letterSpacing="0.01em"
       />
 
-      <PasswordSection />
+      <PasswordSection 
+        value={password} 
+        onChange={setPassword}
+        isActive={activeField === 'password'}
+        onFocus={() => setActiveField('password')}
+        onBlur={() => setActiveField(null)}
+      />
 
       <div className="flex items-center gap-2.5 pt-1">
         <RememberButton checked={remember} onToggle={() => setRemember(current => !current)} />
@@ -223,35 +255,37 @@ function LoginFormFields() {
         </span>
       </div>
 
-      <AuthenticateButton />
+      <AuthenticateButton name="AUTHENTICATE" />
     </form>
   );
 }
 
-function PasswordSection() {
+type PasswordSectionProps = {
+  value: string;
+  onChange: (val: string) => void;
+  isActive: boolean;
+  onFocus: () => void;
+  onBlur: () => void;
+};
+
+function PasswordSection({ value, onChange, isActive, onFocus, onBlur }: PasswordSectionProps) {
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
         <label style={{ fontSize: '0.55rem', fontWeight: 900, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)' }}>
           PASSWORD
         </label>
-        <button
-          type="button"
-          style={{ fontSize: '0.55rem', fontWeight: 800, letterSpacing: '0.22em', color: 'rgba(88,166,255,0.85)' }}
-          className="hover:text-white transition-colors"
-        >
-          FORGOT_PASSWORD ?
-        </button>
+        <button type="button" className="..." >FORGOT_PASSWORD ?</button>
       </div>
 
       <AuthField
         label=""
         icon={LockSvg}
-        isActive={false}
-        value=""
-        onChange={() => undefined}
-        onFocus={() => undefined}
-        onBlur={() => undefined}
+        isActive={isActive}
+        value={value}
+        onChange={onChange}
+        onFocus={onFocus}
+        onBlur={onBlur}
         type="password"
         placeholder="••••••••••••"
         letterSpacing="0.08em"

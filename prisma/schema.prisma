@@ -1,0 +1,16 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// On définit le modèle User manuellement pour débloquer le code
+model users {
+  id            Int     @id @default(autoincrement())
+  email         String  @unique
+  password_hash String
+  role          String  @default("user")
+}
