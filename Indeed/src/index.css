@@ -1,3 +1,60 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+body {
+	margin: 0;
+	background:
+		radial-gradient(circle at 10% 10%, rgba(184, 168, 255, 0.35), transparent 30%),
+		radial-gradient(circle at 92% 8%, rgba(142, 197, 255, 0.24), transparent 28%),
+		radial-gradient(circle at 20% 85%, rgba(255, 215, 184, 0.22), transparent 30%),
+		radial-gradient(circle at 85% 18%, rgba(109, 74, 255, 0.15), transparent 35%),
+		linear-gradient(180deg, #ffffff 0%, #f8f4ff 40%, #f4edff 100%);
+	color: #5f4a94;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+	min-height: 100vh;
+}
+
+.futuristic-surface {
+	background: rgba(255, 255, 255, 0.88);
+	border: 1px solid rgba(139, 111, 200, 0.22);
+	box-shadow: 0 14px 40px rgba(109, 74, 255, 0.12);
+	backdrop-filter: blur(8px);
+}
+
+.futuristic-line {
+	position: relative;
+}
+
+.futuristic-line::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -1px;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, #b8a8ff 16%, #8ec5ff 34%, #6d4aff 50%, #9be7cf 66%, #b8a8ff 84%, transparent);
+}
+
+.custom-scrollbar {
+	scrollbar-width: thin;
+	scrollbar-color: #d8b25e #f4edff;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+	width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+	background: #f4edff;
+	border-radius: 999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+	background: #d8b25e;
+	border-radius: 999px;
+}

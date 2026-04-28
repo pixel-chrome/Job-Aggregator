@@ -7,27 +7,29 @@ import Detail from '../components/detail'
 
 function PagePrincipale() {
   return (
-    <div >
-        <div className="w-full fixed top-0 left-0 z-10">
-            <Header />
-        </div>
-      
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-white via-[#f8f4ff] to-lavender">
+      <div className="pointer-events-none absolute -left-24 top-32 h-56 w-56 rounded-full bg-brightLilac/25 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 top-40 h-64 w-64 rounded-full bg-ultraViolet/15 blur-3xl" />
+      <div className="pointer-events-none absolute right-20 top-[30rem] h-52 w-52 rounded-full bg-iceBlue/20 blur-3xl" />
+      <div className="pointer-events-none absolute left-[30%] top-[22rem] h-44 w-44 rounded-full bg-mint/20 blur-3xl" />
 
-      <main className="pt-32">
-        <div className="flex flex-col h-screen ">
-            <div className="flex justify-center items-center h-32">
-                <Search />
-            </div>
-            <div className="flex flex-1">
-                <div className="flex justify-center w-2/5">
-                    <Offers />
-                </div>
-                <div className="flex justify-center w-3/5">
-                    <Detail />
-                </div>
-            </div>
-        </div>
-        
+      <div className="fixed left-0 top-0 z-20 w-full">
+        <Header />
+      </div>
+
+      <main className="relative z-10 mx-auto flex min-h-screen flex-col gap-6 px-6 pb-8 pt-28">
+        <section className="flex items-center justify-center pt-2">
+          <Search />
+        </section>
+
+        <section className="grid min-h-[52vh] grid-cols-1 gap-6 md:grid-cols-5">
+          <div className="h-full col-span-2">
+            <Offers />
+          </div>
+          <div className="h-full col-span-3">
+            <Detail />
+          </div>
+        </section>
       </main>
     </div>
   )
