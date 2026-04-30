@@ -7,10 +7,191 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// On définit le modèle User manuellement pour débloquer le code
 model users {
-  id            Int     @id @default(autoincrement())
-  email         String  @unique
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
   password_hash String
-  role          String  @default("user")
+  username      String    @unique
+  role          String    @default("user")
+  is_active     Boolean   @default(true)
+  login_attempts Int      @default(0)
+  locked_until  DateTime?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  saved_offers  saved_offers[]
+}
+
+model offers {
+  id                              String    @id @default(cuid())
+  external_id                     String
+  source                          String
+  source_object_id                String?
+  source_reference                String?
+  source_type                     String?
+  source_created_at               DateTime?
+  source_last_update_at           DateTime?
+  creator_id                      String?
+  company_id                      String?
+
+  title                           String
+  description                     String
+  description_preview             String?
+  raw_description                 String?
+
+  company_name                    String
+  company_logo_url                String?
+  company_website_url             String?
+  small_company_handle            String?
+  small_company_external_id       String?
+  small_company_seo_alias         String?
+  small_company_type              String?
+  small_company_type_explicit     String?
+  small_company_sectors           String?
+  small_company_fallback_gallery_url String?
+  small_company_gallery_handle    String?
+
+  location                        String
+  formatted_places                String?
+  geoloc_lat                      Float?
+  geoloc_lng                      Float?
+
+  contract_type                   String?
+  details_contract_permanent      Boolean?
+
+  salary_min                      Int?
+  salary_max                      Int?
+  salary_currency                 String?
+  salary_recurrence               String?
+  salary_max_per_year             Int?
+
+  details_accept_remote           String?
+  details_currencies              String?
+  details_locales                 String?
+  details_places                  String?
+  details_profession_ids          String?
+  details_required_experience     String?
+  details_required_experience_pro String?
+  details_start                   String?
+  remote_policy_frequency         String?
+  remote_policy_days_per_week     Int?
+
+  profession_algolia_keyword      String?
+  profession_lang_content         String?
+
+  helmet_handle                   String?
+  seo_alias                       String?
+  premium_data                    String?
+  source_payload                  String?
+
+  application_30_days             Int?
+  ranking                         Float?
+
+  original_url                    String?
+  published_at                    DateTime
+  expires_at                      DateTime?
+  status                          String    @default("active")
+  ingested_at                     DateTime  @default(now())
+  updated_at                      DateTime  @updatedAt
+
+  @@unique([external_id, source])
+  @@index([source, status])
+  @@index([published_at])
+  @@index([company_name])
+  @@index([geoloc_lat, geoloc_lng])
+
+  contract_types  offer_contract_types[]
+  skills          offer_skills[]
+  application_stats offer_application_stats?
+  analytics       offer_analytics?
+  saved_by        saved_offers[]
+  tags            offer_tags[]
+  ai_data         offer_ai_data?
+}
+
+model offer_contract_types {
+  id            String  @id @default(cuid())
+  offer_id      String
+  contract_type String
+
+  offer offers @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, contract_type])
+  @@index([offer_id])
+}
+
+model offer_skills {
+  id          String  @id @default(cuid())
+  offer_id    String
+  skill_name  String
+  skill_value Float?
+
+  offer offers @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, skill_name])
+  @@index([skill_name])
+}
+
+model offer_application_stats {
+  id                           String   @id @default(cuid())
+  offer_id                     String   @unique
+  all_time_acceptance_rate     Float?
+  all_time_reply_time          Float?
+  last_30_days_acceptance_rate Float?
+  last_30_days_reply_time      Float?
+  updated_at_epoch             BigInt?
+  created_at                   DateTime @default(now())
+  updated_at                   DateTime @updatedAt
+
+  offer offers @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+}
+
+model offer_analytics {
+  id                  String   @id @default(cuid())
+  offer_id            String   @unique
+  applications        BigInt?
+  apply_btn_clicks    BigInt?
+  ats_applications    BigInt?
+  cta                 Float?
+  ctr                 Float?
+  remote_applications BigInt?
+  total_applications  BigInt?
+  visits_count        BigInt?
+  updated_at_epoch    BigInt?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  offer offers @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+}
+
+model saved_offers {
+  id        String   @id @default(cuid())
+  user_id   Int
+  offer_id  String
+  saved_at  DateTime @default(now())
+
+  user  users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  offer offers @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, offer_id])
+}
+
+model offer_tags {
+  id       String @id @default(cuid())
+  offer_id String
+  tag      String
+
+  offer offers @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, tag])
+}
+
+model offer_ai_data {
+  id       String  @id @default(cuid())
+  offer_id String  @unique
+  keywords String?
+  summary  String?
+  tech_stack String?
+
+  offer offers @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 }
