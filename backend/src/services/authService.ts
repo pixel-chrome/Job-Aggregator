@@ -23,11 +23,13 @@ export const register = async (email: string, password_plain: string) => {
     if (existingUser) throw new Error("Cet email est déjà utilisé");
 
     const password_hash = await argon2.hash(password_plain);
+    const username = email.split('@')[0];
 
     const newUser = await prisma.users.create({
         data: {
             email,
             password_hash,
+            username,
             role: 'user'
         }
     });
