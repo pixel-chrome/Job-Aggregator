@@ -12,3 +12,19 @@ export const login = async (req: Request, res: Response) => {
         return res.status(401).json({ message: error instanceof Error ? error.message : "Authentication failed" });
     }
 };
+
+export const register = async (req: Request, res: Response) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({ message: "Email et mot de passe requis" });
+        }
+
+        const result = await AuthService.register(email, password);
+
+        return res.status(201).json(result);
+    } catch (error) {
+        return res.status(400).json({ message: error instanceof Error ? error.message : "Registration failed" });
+    }
+};
