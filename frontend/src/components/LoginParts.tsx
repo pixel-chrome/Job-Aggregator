@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { AuthenticateButton } from './LargeButton';
 import { RememberButton } from './ToggleButton';
@@ -196,6 +197,7 @@ function LoginFooter() {
 }
 
 function LoginFormFields() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -219,6 +221,7 @@ function LoginFormFields() {
       } else {
         alert("✅ AUTHENTICATED");
         localStorage.setItem('token', data.token);
+        navigate('/');
       }
     } catch (error) {
       alert("📡 Server offline. Check backend.");
