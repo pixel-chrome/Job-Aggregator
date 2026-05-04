@@ -1,22 +1,66 @@
-import CardOffer from "./card-offer"
+import CardOffer, { type CardOfferProps } from "./card-offer";
+import FiltersBar from "./FiltersBar";
+
+
+const offers: CardOfferProps[] = [
+  {
+    title: "Data Engineer",
+    company: "Alan • Paris, France • Remote",
+    meta: "il y a 2h • Plein temps",
+    tags: ["Python", "Airflow", "BigQuery", "dbt", "Docker"],
+    match: "92%",
+    isNew: true,
+  },
+  {
+    title: "Data Engineer",
+    company: "Alan • Paris, France • Remote",
+    meta: "il y a 2h • Plein temps",
+    tags: ["Python", "Airflow", "BigQuery", "dbt", "Docker"],
+    match: "92%",
+    isNew: true,
+  },
+  {
+    title: "Data Engineer",
+    company: "Alan • Paris, France • Remote",
+    meta: "il y a 2h • Plein temps",
+    tags: ["Python", "Airflow", "BigQuery", "dbt", "Docker"],
+    match: "92%",
+    isNew: true,
+  },
+  {
+    title: "Backend Engineer",
+    company: "Qonto • Paris, France • Hybrid",
+    meta: "il y a 4h • Plein temps",
+    tags: ["Go", "PostgreSQL", "Kubernetes", "AWS"],
+    match: "88%",
+  },
+  {
+    title: "DevOps Engineer",
+    company: "Mirakl • Nantes, France • Remote",
+    meta: "il y a 6h • Plein temps",
+    tags: ["Terraform", "AWS", "Kubernetes", "CI/CD"],
+    match: "85%",
+  },
+  {
+    title: "Staff Software Engineer",
+    company: "Doctolib • Paris, France • Hybrid",
+    meta: "il y a 7h • Plein temps",
+    tags: ["React", "TypeScript", "Node.js", "GraphQL"],
+    match: "80%",
+  },
+];
 
 function Offers() {
   return (
-    <section className="futuristic-surface flex h-full w-full flex-col rounded-3xl border-iceBlue/30 p-4">
-      <div className="mb-3 flex items-center justify-between border-b border-iceBlue/30 pb-3">
-        <h2 className="text-lg font-bold text-deepIris">Offres d'emploi</h2>
-        <span className="rounded-full border border-iceBlue/50 bg-iceBlue/20 px-3 py-1 text-xs font-semibold text-[#4475b1]">
-          128 résultats
-        </span>
-      </div>
-      <div className="custom-scrollbar flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
-        <CardOffer />
-        <CardOffer />
-        <CardOffer />
-        <CardOffer />
+    <section className="flex h-full w-full flex-col gap-5">
+      <FiltersBar />
+      <div className="custom-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto pr-1">
+        {offers.map((offer, index) => (
+          <CardOffer key={offer.title} {...offer} isActive={index === 0} />
+        ))}
       </div>
     </section>
-  )
+  );
 }
 
 export default Offers
