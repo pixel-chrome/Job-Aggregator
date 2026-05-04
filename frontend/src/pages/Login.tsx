@@ -267,13 +267,13 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
 
   return (
     <div className="relative min-h-screen bg-[#0a0a0a] text-white overflow-hidden">
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+      <canvas ref={canvasRef} className="fixed inset-0 w-full h-screen pointer-events-none" />
 
       <div className="relative z-10 flex items-center justify-between px-6 py-6 lg:px-8">
-        <div className="flex items-center gap-2">
+        <button type="button" onClick={() => navigate('/')} className="flex items-center gap-2">
           <span className="text-2xl font-bold tracking-tight text-white">indeed</span>
           <span className="text-2xl font-light text-white/60">_</span>
-        </div>
+        </button>
 
         <button type="button" className="flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors">
           <Sun className="h-4 w-4" />
