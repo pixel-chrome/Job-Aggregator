@@ -1,16 +1,16 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import PagePrincipale from './pages/page_principale'
-import { Login } from './pages/Login'
-import MesEmplois from './pages/MesEmplois'
-import Ia from './pages/Ia'
-import Profil from './pages/Profil'
-import Parametres from './pages/Parametres'
+import { Routes, Route, Navigate } from 'react-router-dom';
+import PagePrincipale from './pages/page_principale';
+import { Login } from './pages/Login';
+import MesEmplois from './pages/MesEmplois';
+import Ia from './pages/Ia';
+import Profil from './pages/Profil';
+import Parametres from './pages/Parametres';
 
 function App() {
   return (
     <Routes>
-  <Route path="/" element={<PagePrincipale />} />
-  <Route path="/decouvrir" element={<Navigate to="/" replace />} />
+      <Route path="/" element={<PagePrincipale />} />
+      <Route path="/decouvrir" element={<Navigate to="/" replace />} />
       <Route path="/mes-emplois" element={<MesEmplois />} />
       <Route path="/ia" element={<Ia />} />
       <Route path="/profil" element={<Profil />} />
@@ -18,7 +18,7 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-  )
+  );
 }
 
 export default App;

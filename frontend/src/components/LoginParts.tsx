@@ -1,214 +1,149 @@
-import { useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { useState, type FormEvent } from 'react';
 import { AuthenticateButton } from './LargeButton';
-import { RememberButton } from './ToggleButton';
-import { LockSvg } from '../asset/Lock';
-import { MailSvg } from '../asset/Mail';
-import { EyeSvg } from '../asset/Eye';
+
+const ACCENT = '#c9a84c';
+const MUTED = '#888888';
+const BORDER = '#2a2a2a';
+const SURFACE = '#111111';
+const INPUT_BG = '#1a1a1a';
 
 export function HeroSection() {
-  return (
-    <motion.div
-      className="col-span-12 lg:col-span-7"
-      initial={{ x: -40, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-    >
+  const metrics = [
+    { icon: '✦', value: '12K+', label: 'Offres disponibles' },
+    { icon: '✦', value: '95%', label: 'Match IA intelligent' },
+    { icon: '👥', value: '1M+', label: 'Candidats déjà placés' },
+    { icon: '🏆', value: 'Top', label: 'Entreprises partenaires' },
+  ];
 
-      <h1
+  return (
+    <div className="col-span-12 lg:col-span-7">
+      <div
         style={{
-          fontSize: 'clamp(3.5rem, 8vw, 7rem)',
-          fontWeight: 900,
-          lineHeight: '0.86',
-          letterSpacing: '-0.045em',
-          color: '#fff',
+          fontSize: '12px',
+          fontWeight: 500,
+          letterSpacing: '0.24em',
+          color: '#ffffff',
           textTransform: 'uppercase',
         }}
       >
-        Sign in to<br />
-        the <span style={{ color: '#58A6FF', textShadow: '0 0 40px rgba(88,166,255,0.5)' }}>Feed</span>.
-      </h1>
-
-      <div
-        className="mt-10 max-w-md"
-        style={{ fontSize: '0.85rem', lineHeight: '1.6', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.01em' }}
-      >
-        Curated engineering opportunities. Live intelligence.
-        Stack-matched signal — zero noise. Built for operators who ship.
+        // FIND WHAT MATTERS
       </div>
-    </motion.div>
-  );
-}
 
-type AuthFieldProps = {
-  label: string;
-  icon: ElementType<{ size?: number; style?: CSSProperties }>;
-  isActive: boolean;
-  value: string;
-  onChange: (value: string) => void;
-  onFocus: () => void;
-  onBlur: () => void;
-  type: string;
-  placeholder: string;
-  letterSpacing: string;
-  endAdornment?: ReactNode;
-};
-
-export function AuthField({
-  label,
-  icon: Icon,
-  isActive,
-  value,
-  onChange,
-  onFocus,
-  onBlur,
-  type,
-  placeholder,
-  letterSpacing,
-  endAdornment,
-}: AuthFieldProps) {
-  return (
-    <div>
-      {label ? (
-        <label className="block mb-2" style={{ fontSize: '0.55rem', fontWeight: 900, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)' }}>
-          {label}
-        </label>
-      ) : null}
-      <div
-        className="relative flex items-center"
+      <h1
         style={{
-          background: 'rgba(255,255,255,0.02)',
-          border: isActive ? '1px solid #58A6FF' : '1px solid rgba(255,255,255,0.08)',
-          borderRadius: '2px',
-          boxShadow: isActive ? '0 0 0 4px rgba(88,166,255,0.08), 0 0 24px -4px rgba(88,166,255,0.4)' : 'none',
-          transition: 'all .25s ease',
+          marginTop: '16px',
+          fontSize: '52px',
+          fontWeight: 900,
+          letterSpacing: '-0.02em',
+          lineHeight: '1.1',
+          color: '#ffffff',
         }}
       >
-        <Icon
-          size={14}
-          style={{ color: isActive ? '#58A6FF' : 'rgba(255,255,255,0.4)', marginLeft: '14px', transition: 'color .25s' }}
-        />
-        <input
-          type={type}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          placeholder={placeholder}
-          className="w-full bg-transparent outline-none px-3 py-3.5"
-          style={{ fontSize: '0.85rem', color: '#fff', letterSpacing }}
-        />
-        {endAdornment}
+        Le bon job en tech,
+        <br />
+        pour aller <span style={{ color: ACCENT, fontStyle: 'italic' }}>plus loin.</span>
+      </h1>
+
+      <p
+        style={{
+          marginTop: '14px',
+          fontSize: '15px',
+          fontWeight: 400,
+          lineHeight: '1.6',
+          color: MUTED,
+          maxWidth: '460px',
+        }}
+      >
+        Découvrez des milliers d'opportunités tech
+        <br />
+        et trouvez le poste qui va booster votre carrière.
+      </p>
+
+      <div className="mt-10 grid grid-cols-2 gap-6 lg:grid-cols-4">
+        {metrics.map(metric => (
+          <div key={`${metric.value}-${metric.label}`} className="flex items-start gap-3">
+            <span style={{ color: ACCENT, fontSize: '14px', lineHeight: '1.1' }}>{metric.icon}</span>
+            <div>
+              <div style={{ color: ACCENT, fontWeight: 700, fontSize: '16px' }}>{metric.value}</div>
+              <div style={{ color: MUTED, fontSize: '12px' }}>{metric.label}</div>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
-  );
-}
-
-type SocialButtonProps = {
-  icon: ElementType<{ size?: number }>;
-  label: string;
-};
-
-export function SocialButton({ icon: Icon, label }: SocialButtonProps) {
-  return (
-    <motion.button
-      type="button"
-      whileHover={{ y: -1, borderColor: 'rgba(255,255,255,0.2)' }}
-      className="flex items-center justify-center gap-2 py-3"
-      style={{
-        background: 'rgba(255,255,255,0.02)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '2px',
-        color: 'rgba(255,255,255,0.85)',
-        fontSize: '0.62rem',
-        fontWeight: 900,
-        letterSpacing: '0.24em',
-      }}
-    >
-      <Icon size={13} />
-      {label}
-    </motion.button>
   );
 }
 
 export function LoginCard() {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+
   return (
-    <motion.div
-      className="col-span-12 lg:col-span-5"
-      initial={{ x: 40, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div className="col-span-12 lg:col-span-5">
       <div
-        className="relative"
         style={{
-          background: 'linear-gradient(180deg, rgba(20,20,22,0.92) 0%, rgba(10,10,11,0.96) 100%)',
-          border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: '4px',
-          padding: '40px 36px',
-          boxShadow: '0 40px 80px -20px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.06)',
+          background: SURFACE,
+          border: `1px solid ${BORDER}`,
+          borderRadius: '16px',
+          padding: '32px',
         }}
       >
-        <div className="absolute top-2 left-2 w-3 h-3 border-l border-t border-white/30" />
-        <div className="absolute top-2 right-2 w-3 h-3 border-r border-t border-white/30" />
-        <div className="absolute bottom-2 left-2 w-3 h-3 border-l border-b border-white/30" />
-        <div className="absolute bottom-2 right-2 w-3 h-3 border-r border-b border-white/30" />
-
-        <div className="flex items-center justify-between mb-7">
-          <div style={{ fontSize: '0.6rem', fontWeight: 900, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.45)' }}>
-            LOGIN_FORM
-          </div>
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            style={{
+              fontSize: '13px',
+              fontWeight: 700,
+              color: mode === 'login' ? ACCENT : MUTED,
+              borderBottom: mode === 'login' ? `2px solid ${ACCENT}` : 'none',
+              paddingBottom: '6px',
+            }}
+          >
+            Connexion
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('register')}
+            style={{
+              fontSize: '13px',
+              fontWeight: 700,
+              color: mode === 'register' ? ACCENT : MUTED,
+              borderBottom: mode === 'register' ? `2px solid ${ACCENT}` : 'none',
+              paddingBottom: '6px',
+            }}
+          >
+            Inscription
+          </button>
         </div>
 
-        <LoginFields />
+        <div style={{ marginTop: '20px' }}>
+          <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#ffffff' }}>
+            {mode === 'login' ? 'Bienvenue de retour' : 'Créer un compte'}
+          </h2>
+          <p style={{ fontSize: '14px', color: MUTED, marginTop: '6px' }}>
+            {mode === 'login'
+              ? 'Connectez-vous à votre compte Indeed'
+              : 'Rejoignez-nous et trouvez le job idéal'}
+          </p>
+        </div>
+
+        <LoginFormFields mode={mode} />
       </div>
-    </motion.div>
-  );
-}
-
-function LoginFields() {
-  return (
-    <>
-      <LoginFormBody />
-      <LoginFooter />
-    </>
-  );
-}
-
-function LoginFormBody() {
-  return <LoginFormFields />;
-}
-
-function LoginFooter() {
-  return (
-    <div className="mt-7 text-center">
-      <span style={{ fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.18em', color: 'rgba(255,255,255,0.4)' }}>
-        NO_ACCOUNT ?{' '}
-      </span>
-      <button
-        style={{ fontSize: '0.62rem', fontWeight: 900, letterSpacing: '0.22em', color: '#fff' }}
-        className="hover:text-[#58A6FF] transition-colors underline-offset-4 hover:underline"
-      >
-        CREATE_ACCOUNT
-      </button>
     </div>
   );
 }
 
-function LoginFormFields() {
-  const navigate = useNavigate();
+function LoginFormFields({ mode }: { mode?: 'login' | 'register' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
-  
-  const [activeField, setActiveField] = useState<'email' | 'password' | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    
+
+    const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
+
     try {
-      const response = await fetch('http://localhost:3000/api/auth/login', {
+      const response = await fetch(`http://localhost:3000${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -217,87 +152,156 @@ function LoginFormFields() {
       const data = await response.json();
 
       if (!response.ok) {
-        alert(`❌ Erreur: ${data.message}`);
+        alert(`❌ Erreur: ${data.message || 'Une erreur est survenue'}`);
       } else {
-        alert("✅ AUTHENTICATED");
-        localStorage.setItem('token', data.token);
-        navigate('/');
+        if (mode === 'register') {
+          alert('✅ COMPTE CRÉÉ !');
+        } else {
+          alert('✅ AUTHENTIFIÉ');
+          localStorage.setItem('token', data.token);
+        }
       }
     } catch (error) {
-      alert("📡 Server offline. Check backend.");
+      alert('📡 Serveur hors ligne. Vérifie le backend.');
     }
   };
 
   return (
-    <form className="space-y-5" onSubmit={handleSubmit}>
-      <AuthField
-        label="EMAIL_ADDRESS"
-        icon={MailSvg}
-        isActive={activeField === 'email'}
-        value={email}
-        onChange={setEmail} // On met à jour l'email
-        onFocus={() => setActiveField('email')}
-        onBlur={() => setActiveField(null)}
-        type="email"
-        placeholder="operator@gmail.com"
-        letterSpacing="0.01em"
-      />
-
-      <PasswordSection 
-        value={password} 
-        onChange={setPassword}
-        isActive={activeField === 'password'}
-        onFocus={() => setActiveField('password')}
-        onBlur={() => setActiveField(null)}
-      />
-
-      <div className="flex items-center gap-2.5 pt-1">
-        <RememberButton checked={remember} onToggle={() => setRemember(current => !current)} />
-        <span style={{ fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.22em', color: 'rgba(255,255,255,0.55)' }}>
-          REMEMBER
-        </span>
+    <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
+      <div>
+        <label style={{ fontSize: '12px', fontWeight: 500, color: '#ffffff' }}>Adresse e-mail</label>
+        <div className="relative mt-2">
+          <span
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+            }}
+          >
+            ✉️
+          </span>
+          <input
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="vous@exemple.com"
+            className="w-full"
+            style={{
+              background: INPUT_BG,
+              border: `1px solid ${BORDER}`,
+              borderRadius: '10px',
+              padding: '12px 12px 12px 38px',
+              fontSize: '14px',
+              color: '#ffffff',
+            }}
+          />
+        </div>
       </div>
 
-      <AuthenticateButton name="AUTHENTICATE" />
-    </form>
-  );
-}
-
-type PasswordSectionProps = {
-  value: string;
-  onChange: (val: string) => void;
-  isActive: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
-};
-
-function PasswordSection({ value, onChange, isActive, onFocus, onBlur }: PasswordSectionProps) {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <label style={{ fontSize: '0.55rem', fontWeight: 900, letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)' }}>
-          PASSWORD
-        </label>
-        <button type="button" className="..." >FORGOT_PASSWORD ?</button>
-      </div>
-
-      <AuthField
-        label=""
-        icon={LockSvg}
-        isActive={isActive}
-        value={value}
-        onChange={onChange}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        type="password"
-        placeholder="••••••••••••"
-        letterSpacing="0.08em"
-        endAdornment={
-          <button type="button" className="px-3.5 py-3.5" style={{ color: 'rgba(255,255,255,0.5)' }}>
-            <EyeSvg size={14} />
+      <div>
+        <div className="flex items-center justify-between">
+          <label style={{ fontSize: '12px', fontWeight: 500, color: '#ffffff' }}>Mot de passe</label>
+          <button type="button" style={{ fontSize: '12px', color: ACCENT }}>
+            Mot de passe oublié ?
           </button>
-        }
-      />
-    </div>
+        </div>
+        <div className="relative mt-2">
+          <span
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+            }}
+          >
+            🔒
+          </span>
+          <input
+            type="password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="••••••••••••"
+            className="w-full"
+            style={{
+              background: INPUT_BG,
+              border: `1px solid ${BORDER}`,
+              borderRadius: '10px',
+              padding: '12px 38px',
+              fontSize: '14px',
+              color: '#ffffff',
+            }}
+          />
+          <span
+            style={{
+              position: 'absolute',
+              right: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+            }}
+          >
+            👁️
+          </span>
+        </div>
+      </div>
+
+      <AuthenticateButton name={mode === 'register' ? "S'inscrire" : "Se connecter"} />
+
+      <div style={{ textAlign: 'center', color: MUTED, fontSize: '12px' }}>
+        — ou continuer avec —
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <button
+          type="button"
+          style={{
+            background: '#0a0a0a',
+            border: `1px solid ${BORDER}`,
+            borderRadius: '10px',
+            padding: '10px 0',
+            color: '#ffffff',
+            fontSize: '12px',
+            fontWeight: 600,
+          }}
+        >
+          GitHub
+        </button>
+        <button
+          type="button"
+          style={{
+            background: '#0a0a0a',
+            border: `1px solid ${BORDER}`,
+            borderRadius: '10px',
+            padding: '10px 0',
+            color: '#ffffff',
+            fontSize: '12px',
+            fontWeight: 600,
+          }}
+        >
+          Google
+        </button>
+        <button
+          type="button"
+          style={{
+            background: '#0a66c2',
+            border: `1px solid ${BORDER}`,
+            borderRadius: '10px',
+            padding: '10px 0',
+            color: '#ffffff',
+            fontSize: '12px',
+            fontWeight: 600,
+          }}
+        >
+          LinkedIn
+        </button>
+      </div>
+
+      <div style={{ textAlign: 'center', color: MUTED, fontSize: '12px' }}>
+        Pas encore de compte ?{' '}
+        <button type="button" style={{ color: ACCENT, textDecoration: 'underline' }}>
+          Inscrivez-vous
+        </button>
+      </div>
+    </form>
   );
 }
