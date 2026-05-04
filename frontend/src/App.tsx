@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import Landing from './pages/Landing';
 import PagePrincipale from './pages/page_principale';
 import { Login } from './pages/Login';
 import MesEmplois from './pages/MesEmplois';
@@ -13,6 +14,7 @@ function App() {
       <Route path="/decouvrir" element={<Navigate to="/" replace />} />
       <Route path="/mes-emplois" element={<MesEmplois />} />
       <Route path="/ia" element={<Ia />} />
+      <Route path="/landing" element={<Landing />} />
       <Route path="/profil" element={<Profil />} />
       <Route path="/parametres" element={<Parametres />} />
       <Route path="/login" element={<Login mode="login" />} />

@@ -267,13 +267,13 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
 
   return (
     <div className="relative min-h-screen bg-[#0a0a0a] text-white overflow-hidden">
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+      <canvas ref={canvasRef} className="fixed inset-0 w-full h-screen pointer-events-none" />
 
       <div className="relative z-10 flex items-center justify-between px-6 py-6 lg:px-8">
-        <div className="flex items-center gap-2">
+        <button type="button" onClick={() => navigate('/')} className="flex items-center gap-2">
           <span className="text-2xl font-bold tracking-tight text-white">indeed</span>
           <span className="text-2xl font-light text-white/60">_</span>
-        </div>
+        </button>
 
         <button type="button" className="flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors">
           <Sun className="h-4 w-4" />
@@ -289,7 +289,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
             <h1 className="mb-6 text-4xl font-bold leading-tight lg:text-5xl xl:text-6xl">
               Le bon job en tech,
               <br />
-              pour aller <span className="italic font-light text-[#d4af82]">plus loin.</span>
+              pour aller <span className="italic font-light text-[#F6D889]">plus loin.</span>
             </h1>
 
             <p className="mb-14 max-w-md text-base leading-relaxed text-white/60">
@@ -300,7 +300,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
 
             <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
               <div className="flex items-start gap-3">
-                <Sparkles className="mt-0.5 h-5 w-5 text-[#d4af82]" />
+                <Sparkles className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
                   <p className="text-lg font-semibold text-white">12K+</p>
                   <p className="mt-0.5 text-xs text-white/50">Offres disponibles</p>
@@ -308,7 +308,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
               </div>
 
               <div className="flex items-start gap-3">
-                <Zap className="mt-0.5 h-5 w-5 text-[#d4af82]" />
+                <Zap className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
                   <p className="text-lg font-semibold text-white">95%</p>
                   <p className="mt-0.5 text-xs text-white/50">Match IA intelligent</p>
@@ -316,7 +316,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
               </div>
 
               <div className="flex items-start gap-3">
-                <Users className="mt-0.5 h-5 w-5 text-[#d4af82]" />
+                <Users className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
                   <p className="text-lg font-semibold text-white">1M+</p>
                   <p className="mt-0.5 text-xs text-white/50">Candidats déjà placés</p>
@@ -324,7 +324,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
               </div>
 
               <div className="flex items-start gap-3">
-                <Award className="mt-0.5 h-5 w-5 text-[#d4af82]" />
+                <Award className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
                   <p className="text-lg font-semibold text-white">Top</p>
                   <p className="mt-0.5 text-xs text-white/50">Entreprises partenaires</p>
@@ -347,7 +347,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
                 >
                   Connexion
                   {activeTab === 'login' && (
-                    <span className="absolute bottom-0 left-1/2 h-0.5 w-16 -translate-x-1/2 rounded-full bg-[#d4af82]" />
+                    <span className="absolute bottom-0 left-1/2 h-0.5 w-16 -translate-x-1/2 rounded-full bg-[#F6D889]" />
                   )}
                 </button>
 
@@ -360,7 +360,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
                 >
                   Inscription
                   {activeTab === 'register' && (
-                    <span className="absolute bottom-0 left-1/2 h-0.5 w-16 -translate-x-1/2 rounded-full bg-[#d4af82]" />
+                    <span className="absolute bottom-0 left-1/2 h-0.5 w-16 -translate-x-1/2 rounded-full bg-[#F6D889]" />
                   )}
                 </button>
               </div>
@@ -386,7 +386,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="vous@exemple.com"
-                      className="w-full rounded-lg border border-white/10 bg-[#1a1a1a] py-3 pl-10 pr-4 text-sm text-white placeholder:text-white/30 transition-colors focus:border-[#d4af82]/50 focus:outline-none"
+                      className="w-full rounded-lg border border-white/10 bg-[#1a1a1a] py-3 pl-10 pr-4 text-sm text-white placeholder:text-white/30 transition-colors focus:border-[#F6D889]/50 focus:outline-none"
                       required
                     />
                   </div>
@@ -395,7 +395,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <label className="text-sm text-white/70">Mot de passe</label>
-                    <button type="button" className="text-xs text-white/50 hover:text-[#d4af82] transition-colors">
+                    <button type="button" className="text-xs text-white/50 hover:text-[#F6D889] transition-colors">
                       Mot de passe oublié ?
                     </button>
                   </div>
@@ -407,7 +407,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••••••"
-                      className="w-full rounded-lg border border-white/10 bg-[#1a1a1a] py-3 pl-10 pr-4 text-sm text-white placeholder:text-white/30 transition-colors focus:border-[#d4af82]/50 focus:outline-none"
+                      className="w-full rounded-lg border border-white/10 bg-[#1a1a1a] py-3 pl-10 pr-4 text-sm text-white placeholder:text-white/30 transition-colors focus:border-[#F6D889]/50 focus:outline-none"
                       required
                     />
                   </div>
@@ -415,7 +415,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
 
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-[#d4af82] py-3 font-medium text-[#0a0a0a] transition-colors hover:bg-[#c9a070] flex items-center justify-center gap-2"
+                  className="w-full rounded-lg bg-[#F6D889] py-3 font-medium text-[#0a0a0a] transition-colors hover:bg-[#E8C76D] flex items-center justify-center gap-2"
                 >
                   {activeTab === 'login' ? 'Se connecter' : "S'inscrire"}
                   <ArrowRight className="h-4 w-4" />
