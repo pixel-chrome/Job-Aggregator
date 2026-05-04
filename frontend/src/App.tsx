@@ -15,7 +15,8 @@ function App() {
       <Route path="/ia" element={<Ia />} />
       <Route path="/profil" element={<Profil />} />
       <Route path="/parametres" element={<Parametres />} />
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<Login mode="login" />} />
+      <Route path="/register" element={<Login mode="register" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
