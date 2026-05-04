@@ -1,13 +1,12 @@
-import { Bookmark, Compass, FileText, MessageCircle, Moon, Settings, User } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Bookmark, Compass, Bot, Moon, Settings, User } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const items = [
-  { label: "Discover", icon: Compass },
-  { label: "Saved", icon: Bookmark },
-  { label: "Applications", icon: FileText },
-  { label: "Messages", icon: MessageCircle },
-  { label: "Profile", icon: User },
-  { label: "Settings", icon: Settings },
+  { label: "Découvrir", icon: Compass, route: "/" },
+  { label: "Mes emplois", icon: Bookmark, route: "/mes-emplois", requiresAuth: true },
+  { label: "IA", icon: Bot, route: "/ia" },
+  { label: "Profil", icon: User, route: "/profil", requiresAuth: true },
+  { label: "Paramètres", icon: Settings, route: "/parametres", requiresAuth: true },
 ];
 
 type SidebarProps = {
@@ -16,21 +15,23 @@ type SidebarProps = {
 
 function Sidebar({ isAuthenticated }: SidebarProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const resolvedAuth = isAuthenticated ?? Boolean(localStorage.getItem('token'));
   const visibleItems = resolvedAuth
     ? items
-    : items.filter(({ label }) => !['Messages', 'Saved', 'Profile'].includes(label));
+    : items.filter((item) => !item.requiresAuth);
 
   return (
     <aside className="group fixed left-0 top-0 z-20 flex h-screen w-[88px] flex-col items-center gap-6 border-r border-white/5 bg-[#0b0c0f]/90 px-4 py-6 text-white transition-all duration-300 ease-out hover:w-56">
       <div className="w-full text-center text-lg font-semibold tracking-tight text-white/90 transition-all duration-300 group-hover:text-left">indeed</div>
 
       <div className="flex flex-1 flex-col items-center gap-4 w-full">
-        {visibleItems.map(({ label, icon: Icon }, index) => (
+  {visibleItems.map(({ label, icon: Icon, route }) => (
           <button
             key={label}
+            onClick={() => navigate(route)}
             className={`gold-particle-hover group/item flex h-11 w-full items-center justify-center gap-0 rounded-2xl border px-2 transition-all duration-200 cursor-pointer hover:scale-[1.02] group-hover:justify-start group-hover:gap-3 group-hover:px-4 ${
-              index === 0
+              (route === '/' ? location.pathname === '/' : location.pathname === route)
                 ? "border-[#d8b25e]/40 bg-[#1a1a1a] text-[#f6d889] shadow-[0_0_18px_rgba(216,178,94,0.25)]"
                 : "border-white/5 bg-[#141518] text-white/70 hover:border-[#d8b25e]/40 hover:bg-[#1d1f24] hover:text-white hover:shadow-[0_0_24px_rgba(216,178,94,0.3)]"
             }`}
