@@ -14,6 +14,7 @@ export const authenticate = async (email: string, password_plain: string) => {
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user) throw new Error("Identifiants incorrects");
+    if (!user.is_active) throw new Error('Ce compte a ete banni. Contactez un administrateur.');
 
     const isPasswordValid = await argon2.verify(user.password_hash, password_plain);
     if (!isPasswordValid) throw new Error("Identifiants incorrects");
