@@ -8,7 +8,7 @@ export async function getJobs() {
         throw new Error("API_KEY is missing");
     }
 
-    const response = await fetch("https://epi-api.welovedevs.com/ask-for-api-key/", {
+    const response = await fetch("https://epi-api.welovedevs.com/v1?page=0&size=10", {
         method: "GET",
         headers: {
             "X-API-Key": apiKey,
