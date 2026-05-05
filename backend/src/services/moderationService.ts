@@ -13,20 +13,20 @@ export interface UpdateJobInput {
 }
 
 export const deleteJob = async (id: string) => {
-    return prisma.offers.delete({
+    return prisma.offer.delete({
         where: { id }
     });
 };
 
 export const updateJob = async (id: string, updates: UpdateJobInput) => {
-    return prisma.offers.update({
+    return prisma.offer.update({
         where: { id },
         data: updates
     });
 };
 
 export const banUser = async (id: number) => {
-    return prisma.users.update({
+    return prisma.user.update({
         where: { id },
         data: { is_active: false },
         select: {

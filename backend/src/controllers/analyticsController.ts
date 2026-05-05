@@ -3,7 +3,7 @@ import { prisma } from '../utils/prisma.js';
 
 export const listUsers = async (req: Request, res: Response) => {
   try {
-    const users = await prisma.users.findMany({
+    const users = await prisma.user.findMany({
       select: {
         id: true,
         email: true,
@@ -24,9 +24,9 @@ export const listUsers = async (req: Request, res: Response) => {
 
 export const getStats = async (req: Request, res: Response) => {
   try {
-    const userCount = await prisma.users.count();
-    const offerCount = await prisma.offers.count();
-    const activeUsers = await prisma.users.count({
+    const userCount = await prisma.user.count();
+    const offerCount = await prisma.offer.count();
+    const activeUsers = await prisma.user.count({
       where: { is_active: true },
     });
 
