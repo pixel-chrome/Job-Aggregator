@@ -5,7 +5,7 @@ import { generateToken } from '../utils/jwt.js';
 const prisma = new PrismaClient();
 
 export const authenticate = async (email: string, password_plain: string) => {
-    const user = await prisma.users.findUnique({ where: { email } });
+    const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user) throw new Error("Identifiants incorrects");
 
@@ -18,14 +18,14 @@ export const authenticate = async (email: string, password_plain: string) => {
 };
 
 export const register = async (email: string, password_plain: string) => {
-    const existingUser = await prisma.users.findUnique({ where: { email } });
+    const existingUser = await prisma.user.findUnique({ where: { email } });
 
     if (existingUser) throw new Error("Cet email est déjà utilisé");
 
     const password_hash = await argon2.hash(password_plain);
     const username = email.split('@')[0];
 
-    const newUser = await prisma.users.create({
+    const newUser = await prisma.user.create({
         data: {
             email,
             password_hash,
