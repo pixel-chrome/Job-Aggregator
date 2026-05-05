@@ -11,7 +11,7 @@ const assertValidRole = (role: string): UserRole => {
 };
 
 export const authenticate = async (email: string, password_plain: string) => {
-    const user = await prisma.users.findUnique({ where: { email } });
+    const user = await getPrisma().user.findUnique({ where: { email } });
 
     if (!user) throw new Error("Identifiants incorrects");
 
@@ -25,14 +25,14 @@ export const authenticate = async (email: string, password_plain: string) => {
 };
 
 export const register = async (email: string, password_plain: string) => {
-    const existingUser = await prisma.users.findUnique({ where: { email } });
+    const existingUser = await getPrisma().user.findUnique({ where: { email } });
 
     if (existingUser) throw new Error("Cet email est déjà utilisé");
 
     const password_hash = await argon2.hash(password_plain);
     const username = email.split('@')[0];
 
-    const newUser = await prisma.users.create({
+    const newUser = await getPrisma().user.create({
         data: {
             email,
             password_hash,
@@ -46,3 +46,4 @@ export const register = async (email: string, password_plain: string) => {
 
     return { token, user: { email: newUser.email, role } };
 };
+
