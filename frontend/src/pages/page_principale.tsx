@@ -6,22 +6,8 @@ import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/useAuth'
 function PagePrincipale() {
   const navigate = useNavigate()
-  const { isAuthenticated, role, isAdmin, clearSession } = useAuth()
+  const { isAuthenticated, role, clearSession } = useAuth()
   const resolvedRole = role ?? 'USER'
-
-  const shortcuts = isAdmin
-    ? [
-        { label: 'Analytics', helper: 'Statistiques admin', route: '/analytics' },
-        { label: 'Profil', helper: 'Gérer le compte', route: '/profil' },
-        { label: 'Mes emplois', helper: 'Suivre les candidatures', route: '/mes-emplois' },
-        { label: 'Paramètres', helper: 'Préférences générales', route: '/parametres' },
-      ]
-    : [
-        { label: 'Mes emplois', helper: 'Candidatures et favoris', route: '/mes-emplois' },
-        { label: 'Profil', helper: 'Mon CV et mes infos', route: '/profil' },
-        { label: 'IA', helper: 'Trouver plus vite', route: '/ia' },
-        { label: 'Paramètres', helper: 'Configurer le compte', route: '/parametres' },
-      ]
 
   return (
     <div className="relative min-h-screen bg-[#0b0d10] text-white">
@@ -60,20 +46,6 @@ function PagePrincipale() {
                   </button>
                 )}
               </div>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              {shortcuts.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => navigate(item.route)}
-                  className="rounded-2xl border border-white/10 bg-[#111217]/80 p-4 text-left transition hover:border-[#d8b25e]/40 hover:bg-[#15161b]"
-                >
-                  <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">{item.helper}</p>
-                  <h3 className="mt-2 text-lg font-semibold text-white">{item.label}</h3>
-                </button>
-              ))}
             </div>
 
             <PageHeader />
