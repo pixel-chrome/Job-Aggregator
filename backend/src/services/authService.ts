@@ -1,22 +1,13 @@
-import { PrismaClient } from '@prisma/client';
 import argon2 from 'argon2';
-import { generateToken } from '../utils/jwt.js';
+import { generateToken, type UserRole } from '../utils/jwt.js';
+import { prisma } from '../utils/prisma.js';
 
-let prismaClient: PrismaClient | null = null;
+const assertValidRole = (role: string): UserRole => {
+    if (role === 'user' || role === 'admin') {
+        return role;
+    }
 
-const getPrisma = () => {
-    if (prismaClient) return prismaClient;
-
-    const databaseUrl = process.env.DATABASE_URL;
-    const normalizedDatabaseUrl = databaseUrl?.startsWith('file:./prisma/')
-        ? `file:./${databaseUrl.slice('file:./prisma/'.length)}`
-        : databaseUrl;
-
-    prismaClient = normalizedDatabaseUrl
-        ? new PrismaClient({ datasources: { db: { url: normalizedDatabaseUrl } } })
-        : new PrismaClient();
-
-    return prismaClient;
+    throw new Error('Role utilisateur invalide');
 };
 
 export const authenticate = async (email: string, password_plain: string) => {
@@ -27,9 +18,10 @@ export const authenticate = async (email: string, password_plain: string) => {
     const isPasswordValid = await argon2.verify(user.password_hash, password_plain);
     if (!isPasswordValid) throw new Error("Identifiants incorrects");
 
-    const token = generateToken({ userId: user.id, role: user.role });
+    const role = assertValidRole(user.role);
+    const token = generateToken({ userId: user.id, role });
 
-    return { token, user: { email: user.email, role: user.role } };
+    return { token, user: { email: user.email, role } };
 };
 
 export const register = async (email: string, password_plain: string) => {
@@ -49,7 +41,9 @@ export const register = async (email: string, password_plain: string) => {
         }
     });
 
-    const token = generateToken({ userId: newUser.id, role: newUser.role });
+    const role = assertValidRole(newUser.role);
+    const token = generateToken({ userId: newUser.id, role });
 
-    return { token, user: { email: newUser.email, role: newUser.role } };
+    return { token, user: { email: newUser.email, role } };
 };
+

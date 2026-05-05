@@ -6,6 +6,7 @@ import MesEmplois from './pages/MesEmplois';
 import Ia from './pages/Ia';
 import Profil from './pages/Profil';
 import Parametres from './pages/Parametres';
+import Analytics from './pages/Analytics';
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
       <Route path="/landing" element={<Landing />} />
       <Route path="/profil" element={<Profil />} />
       <Route path="/parametres" element={<Parametres />} />
+      <Route path="/analytics" element={<Analytics />} />
       <Route path="/login" element={<Login mode="login" />} />
       <Route path="/register" element={<Login mode="register" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
