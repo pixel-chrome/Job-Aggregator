@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int          @id @default(autoincrement())
+  email          String       @unique
+  password_hash  String
+  username       String       @unique
+  role           String       @default("user")
+  is_active      Boolean      @default(true)
+  login_attempts Int          @default(0)
+  locked_until   DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  saved_offers   SavedOffer[]
+}
+
+model Offer {
+  id                           String    @id @default(uuid())
+  external_id                  String
+  source                       String
+  title                        String
+  description                  String
+  description_preview          String?
+  raw_description              String?
+  company_name                 String
+  company_logo_url             String?
+  company_website_url          String?
+  location                     String
+  contract_type                String?
+  salary_min                   Int?
+  salary_max                   Int?
+  salary_currency              String?
+  salary_recurrence            String?
+  salary_max_per_year          Int?
+  status                       String    @default("active")
+  original_url                 String?
+  published_at                 DateTime
+  expires_at                   DateTime?
+  ingested_at                  DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+
+  contract_types               OfferContractType[]
+  skills                       OfferSkill[]
+  application_stats            OfferApplicationStat?
+  analytics                    OfferAnalytic?
+  saved_by                     SavedOffer[]
+  tags                         OfferTag[]
+  ai_data                      OfferAiData?
+
+  @@unique([external_id, source])
+}
+
+model OfferContractType {
+  id            String  @id @default(uuid())
+  offer_id      String
+  contract_type String
+  offer         Offer   @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, contract_type])
+}
+
+model OfferSkill {
+  id          String  @id @default(uuid())
+  offer_id    String
+  skill_name  String
+  skill_value Float?
+  offer       Offer   @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, skill_name])
+}
+
+model OfferApplicationStat {
+  id                           String    @id @default(uuid())
+  offer_id                     String    @unique
+  all_time_acceptance_rate     Float?
+  all_time_reply_time          Float?
+  last_30_days_acceptance_rate Float?
+  last_30_days_reply_time      Float?
+  updated_at_epoch             Int?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+  offer                        Offer     @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+}
+
+model OfferAnalytic {
+  id                  String    @id @default(uuid())
+  offer_id            String    @unique
+  applications        Int?
+  apply_btn_clicks    Int?
+  ats_applications    Int?
+  cta                 Float?
+  ctr                 Float?
+  remote_applications Int?
+  total_applications  Int?
+  visits_count        Int?
+  updated_at_epoch    Int?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  offer               Offer     @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+}
+
+model SavedOffer {
+  id       String   @id @default(uuid())
+  user_id  Int
+  offer_id String
+  saved_at DateTime @default(now())
+  user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  offer    Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, offer_id])
+}
+
+model OfferTag {
+  id       String @id @default(uuid())
+  offer_id String
+  tag      String
+  offer    Offer  @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, tag])
+}
+
+model OfferAiData {
+  id              String    @id @default(uuid())
+  offer_id        String    @unique
+  keywords        String?
+  category        String?
+  relevance_score Float?
+  summary         String?
+  processed_at    DateTime  @default(now())
+  offer           Offer     @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+}

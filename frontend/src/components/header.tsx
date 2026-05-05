@@ -1,4 +1,8 @@
+import { useNavigate } from "react-router-dom";
+
 function Header() {
+  const navigate = useNavigate();
+
   return (
     <header className="futuristic-line w-full bg-white/70 backdrop-blur-sm">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
@@ -13,8 +17,8 @@ function Header() {
           <span className="cursor-pointer transition-colors hover:text-iceBlue">Offres</span>
           <span className="cursor-pointer transition-colors hover:text-[#ff9f66]">À propos</span>
         </nav>
-        <button className="rounded-full border border-iceBlue/45 bg-cloud px-4 py-2 text-sm font-semibold text-deepIris shadow-sm transition hover:scale-[1.02] hover:bg-lavender">
-          Espace candidat
+        <button onClick={() => navigate("/login")} className="rounded-full border border-iceBlue/45 bg-cloud px-4 py-2 text-sm font-semibold text-deepIris shadow-sm transition hover:scale-[1.02] hover:bg-lavender">
+          Se connecter
         </button>
       </div>
     </header>
