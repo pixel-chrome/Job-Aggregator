@@ -1,6 +1,11 @@
 import PageShell from '../components/PageShell';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
 
 function Profil() {
+  const { role } = useAuth();
+  const navigate = useNavigate();
+
   return (
     <PageShell
       title="Profil"
@@ -24,6 +29,15 @@ function Profil() {
               <span className="rounded-full border border-white/10 px-3 py-1">Localisation</span>
               <span className="rounded-full border border-white/10 px-3 py-1">Disponibilités</span>
             </div>
+            {role === 'ADMIN' ? (
+              <button
+                type="button"
+                onClick={() => navigate('/analytics')}
+                className="mt-5 rounded-xl border border-[#58A6FF]/50 bg-[#151b2a] px-5 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-[#58A6FF] transition hover:bg-[#58A6FF] hover:text-[#0b0d10]"
+              >
+                Accéder aux Analytics
+              </button>
+            ) : null}
           </div>
         </section>
 

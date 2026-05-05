@@ -1,3 +1,6 @@
+import { Pencil, Trash2 } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
+
 export type CardOfferProps = {
   title: string;
   company: string;
@@ -9,6 +12,8 @@ export type CardOfferProps = {
 };
 
 function CardOffer({ title, company, meta, tags, match, isActive, isNew }: CardOfferProps) {
+  const { role } = useAuth();
+
   return (
     <article
       className={`relative rounded-3xl border px-5 py-4 transition ${
@@ -33,6 +38,24 @@ function CardOffer({ title, company, meta, tags, match, isActive, isNew }: CardO
         <div className="text-right">
           <p className="text-lg font-semibold text-[#f6d889]">{match}</p>
           <p className="text-xs text-white/40">Match</p>
+          {role === 'ADMIN' ? (
+            <div className="mt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                title="Supprimer l'offre"
+                className="rounded-md border border-white/15 bg-[#191a20] p-1.5 text-white/70 transition hover:border-red-400/60 hover:text-red-300"
+              >
+                <Trash2 size={13} />
+              </button>
+              <button
+                type="button"
+                title="Modifier l'offre"
+                className="rounded-md border border-white/15 bg-[#191a20] p-1.5 text-white/70 transition hover:border-[#58A6FF]/60 hover:text-[#58A6FF]"
+              >
+                <Pencil size={13} />
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 

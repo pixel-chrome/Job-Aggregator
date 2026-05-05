@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sun, ArrowRight, Mail, Lock, Sparkles, Zap, Users, Award } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
 
 type AuthMode = 'login' | 'register';
 
@@ -25,6 +26,7 @@ type WaveParticle = {
 
 export function Login({ mode = 'login' }: { mode?: AuthMode }) {
   const navigate = useNavigate();
+  const { setSession } = useAuth();
   const [activeTab, setActiveTab] = useState<AuthMode>(mode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -256,9 +258,12 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
 
       if (activeTab === 'register') {
         alert('✅ COMPTE CRÉÉ !');
+        setSession(data.token, data.user?.role);
+        navigate('/');
       } else {
         alert('✅ AUTHENTIFIÉ');
-        localStorage.setItem('token', data.token);
+        setSession(data.token, data.user?.role);
+        navigate('/');
       }
     } catch {
       alert('📡 Serveur hors ligne. Vérifie le backend.');
