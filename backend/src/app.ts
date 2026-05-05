@@ -1,9 +1,13 @@
+import dotenv from 'dotenv';
 import express from 'express';
 import authRoutes from './routes/authRoutes.js';
-import dotenv from 'dotenv';
 import cors from 'cors';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
 app.use(cors());
