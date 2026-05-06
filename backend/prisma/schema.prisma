@@ -3,136 +3,272 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  user
+  admin
+}
+
+enum IngestionStatus {
+  success
+  partial
+  failed
+}
+
 model User {
-  id             Int          @id @default(autoincrement())
-  email          String       @unique
-  password_hash  String
-  username       String       @unique
-  role           String       @default("user")
-  is_active      Boolean      @default(true)
-  login_attempts Int          @default(0)
+  id             String      @id @default(uuid()) @db.Char(36)
+  email          String      @unique @db.VarChar(255)
+  password_hash  String      @db.VarChar(255)
+  username       String      @unique @db.VarChar(100)
+  role           UserRole    @default(user)
+  is_active      Boolean     @default(true)
+  login_attempts Int         @default(0) @db.UnsignedTinyInt
   locked_until   DateTime?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  created_at     DateTime    @default(now())
+  updated_at     DateTime    @updatedAt
   saved_offers   SavedOffer[]
+
+  @@map("users")
 }
 
 model Offer {
-  id                           String    @id @default(uuid())
-  external_id                  String
-  source                       String
-  title                        String
-  description                  String
-  description_preview          String?
-  raw_description              String?
-  company_name                 String
-  company_logo_url             String?
-  company_website_url          String?
-  location                     String
-  contract_type                String?
-  salary_min                   Int?
-  salary_max                   Int?
-  salary_currency              String?
-  salary_recurrence            String?
-  salary_max_per_year          Int?
-  status                       String    @default("active")
-  original_url                 String?
-  published_at                 DateTime
-  expires_at                   DateTime?
-  ingested_at                  DateTime  @default(now())
-  updatedAt                    DateTime  @updatedAt
+  id                   String                     @id @default(uuid()) @db.Char(36)
+  external_id          String                     @db.VarChar(255)
+  source               String                     @db.VarChar(50)
+  source_object_id     String?                    @db.VarChar(255)
+  source_reference     String?                    @db.VarChar(255)
+  source_type          String?                    @db.VarChar(100)
+  source_created_at    DateTime?
+  source_last_update_at DateTime?
+  creator_id           String?                    @db.VarChar(255)
+  company_id           String?                    @db.VarChar(255)
+  title                String                     @db.VarChar(255)
+  description          String                     @db.MediumText
+  description_preview  String?                    @db.Text
+  raw_description      String?                    @db.MediumText
+  helmet_handle        String?                    @db.VarChar(255)
+  seo_alias            String?                    @db.VarChar(255)
+  status               String?                    @db.VarChar(50)
+  application_30_days  Boolean?
+  ranking              BigInt?                    @db.BigInt
+  premium_bool         Boolean?
+  premium_int          BigInt?                    @db.BigInt
+  published_at         DateTime
+  ingested_at          DateTime                   @default(now())
+  updated_at           DateTime                   @updatedAt
+  source_payload       Json?
 
-  contract_types               OfferContractType[]
-  skills                       OfferSkill[]
-  application_stats            OfferApplicationStat?
-  analytics                    OfferAnalytic?
-  saved_by                     SavedOffer[]
-  tags                         OfferTag[]
-  ai_data                      OfferAiData?
+  contract_types       OfferContractType[]
+  skills               OfferSkill[]
+  application_stats    OfferApplicationStat?
+  analytics            OfferAnalytic?
+  saved_by             SavedOffer[]
+  tags                 OfferTag[]
+  ai_data              OfferAiData?
+  details              OfferDetails?
+  small_company        OfferSmallCompany?
+  small_company_sectors OfferSmallCompanySector[]
+  profession           OfferProfession?
+  geoloc               OfferGeoloc[]
+  formatted_places     OfferFormattedPlace[]
 
   @@unique([external_id, source])
+  @@map("offers")
+}
+
+model OfferDetails {
+  id                         String   @id @default(uuid()) @db.Char(36)
+  offer_id                   String   @unique @db.Char(36)
+  accept_remote              String?  @db.VarChar(50)
+  contract_permanent         Boolean?
+  currency                   String?  @db.VarChar(16)
+  locale                     String?  @db.VarChar(16)
+  profession_id              String?  @db.VarChar(255)
+  required_experience        Json?
+  required_experience_pro    Json?
+  start                      String?  @db.VarChar(100)
+  salary_min                 Int?     @db.UnsignedInt
+  salary_max                 Int?     @db.UnsignedInt
+  salary_currency            String?  @db.VarChar(16)
+  salary_recurrence          String?  @db.VarChar(50)
+  salary_max_per_year        Int?     @db.UnsignedInt
+  remote_policy_frequency    String?  @db.VarChar(50)
+  remote_policy_days_per_week Int?    @db.UnsignedTinyInt
+  places                     Json?
+
+  offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@map("offer_details")
+}
+
+model OfferSmallCompany {
+  id                    String   @id @default(uuid()) @db.Char(36)
+  offer_id              String   @unique @db.Char(36)
+  company_name          String?  @db.VarChar(255)
+  handle                String?  @db.VarChar(255)
+  external_id           String?  @db.VarChar(255)
+  seo_alias             String?  @db.VarChar(255)
+  gallery_handle        String?  @db.VarChar(255)
+  company_type          BigInt?  @db.BigInt
+  company_type_explicit String?  @db.VarChar(255)
+  fallback_gallery_url  String?  @db.VarChar(512)
+
+  offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@map("offer_small_company")
+}
+
+model OfferSmallCompanySector {
+  id       String @id @default(uuid()) @db.Char(36)
+  offer_id String @db.Char(36)
+  sector   String @db.VarChar(255)
+
+  offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, sector])
+  @@map("offer_small_company_sectors")
+}
+
+model OfferProfession {
+  id              String  @id @default(uuid()) @db.Char(36)
+  offer_id        String  @unique @db.Char(36)
+  algolia_keyword String? @db.VarChar(255)
+  lang_content    Json?
+
+  offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@map("offer_profession")
+}
+
+model OfferGeoloc {
+  id       String   @id @default(uuid()) @db.Char(36)
+  offer_id String   @db.Char(36)
+  position Int      @db.UnsignedInt
+  lat      Decimal? @db.Decimal(10, 7)
+  lng      Decimal? @db.Decimal(10, 7)
+
+  offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, position])
+  @@map("offer_geoloc")
+}
+
+model OfferFormattedPlace {
+  id       String @id @default(uuid()) @db.Char(36)
+  offer_id String @db.Char(36)
+  position Int    @db.UnsignedInt
+  place    String @db.VarChar(255)
+
+  offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@unique([offer_id, position])
+  @@map("offer_formatted_places")
 }
 
 model OfferContractType {
-  id            String  @id @default(uuid())
-  offer_id      String
-  contract_type String
-  offer         Offer   @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+  id            String @id @default(uuid()) @db.Char(36)
+  offer_id      String @db.Char(36)
+  contract_type String @db.VarChar(50)
+  offer         Offer  @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, contract_type])
+  @@map("offer_contract_types")
 }
 
 model OfferSkill {
-  id          String  @id @default(uuid())
-  offer_id    String
-  skill_name  String
+  id          String  @id @default(uuid()) @db.Char(36)
+  offer_id    String  @db.Char(36)
+  skill_name  String  @db.VarChar(255)
   skill_value Float?
   offer       Offer   @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, skill_name])
+  @@map("offer_skills")
 }
 
 model OfferApplicationStat {
-  id                           String    @id @default(uuid())
-  offer_id                     String    @unique
+  id                           String   @id @default(uuid()) @db.Char(36)
+  offer_id                     String   @unique @db.Char(36)
   all_time_acceptance_rate     Float?
   all_time_reply_time          Float?
   last_30_days_acceptance_rate Float?
   last_30_days_reply_time      Float?
-  updated_at_epoch             Int?
-  createdAt                    DateTime  @default(now())
-  updatedAt                    DateTime  @updatedAt
-  offer                        Offer     @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+  updated_at_epoch             BigInt?  @db.UnsignedBigInt
+  created_at                   DateTime @default(now())
+  updated_at                   DateTime @updatedAt
+  offer                        Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@map("offer_application_stats")
 }
 
 model OfferAnalytic {
-  id                  String    @id @default(uuid())
-  offer_id            String    @unique
-  applications        Int?
-  apply_btn_clicks    Int?
-  ats_applications    Int?
+  id                  String   @id @default(uuid()) @db.Char(36)
+  offer_id            String   @unique @db.Char(36)
+  applications        BigInt?  @db.UnsignedBigInt
+  apply_btn_clicks    BigInt?  @db.UnsignedBigInt
+  ats_applications    BigInt?  @db.UnsignedBigInt
   cta                 Float?
   ctr                 Float?
-  remote_applications Int?
-  total_applications  Int?
-  visits_count        Int?
-  updated_at_epoch    Int?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-  offer               Offer     @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+  remote_applications BigInt?  @db.UnsignedBigInt
+  total_applications  BigInt?  @db.UnsignedBigInt
+  visits_count        BigInt?  @db.UnsignedBigInt
+  updated_at_epoch    BigInt?  @db.UnsignedBigInt
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+  offer               Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@map("offer_analytics")
 }
 
 model SavedOffer {
-  id       String   @id @default(uuid())
-  user_id  Int
-  offer_id String
+  id       String   @id @default(uuid()) @db.Char(36)
+  user_id  String   @db.Char(36)
+  offer_id String   @db.Char(36)
   saved_at DateTime @default(now())
   user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   offer    Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, offer_id])
+  @@map("saved_offers")
 }
 
 model OfferTag {
-  id       String @id @default(uuid())
-  offer_id String
-  tag      String
+  id       String @id @default(uuid()) @db.Char(36)
+  offer_id String @db.Char(36)
+  tag      String @db.VarChar(50)
   offer    Offer  @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, tag])
+  @@map("offer_tags")
 }
 
 model OfferAiData {
-  id              String    @id @default(uuid())
-  offer_id        String    @unique
-  keywords        String?
-  category        String?
+  id              String   @id @default(uuid()) @db.Char(36)
+  offer_id        String   @unique @db.Char(36)
+  keywords        String?  @db.Text
+  category        String?  @db.VarChar(100)
   relevance_score Float?
-  summary         String?
-  processed_at    DateTime  @default(now())
-  offer           Offer     @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+  summary         String?  @db.Text
+  processed_at    DateTime @default(now())
+  offer           Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+
+  @@map("offer_ai_data")
+}
+
+model IngestionLog {
+  id              String           @id @default(uuid()) @db.Char(36)
+  source          String           @db.VarChar(50)
+  status          IngestionStatus  @default(success)
+  offers_fetched  Int              @default(0) @db.UnsignedInt
+  offers_inserted Int              @default(0) @db.UnsignedInt
+  offers_updated  Int              @default(0) @db.UnsignedInt
+  duration_avg_ms Float?
+  errors          String?          @db.Text
+  started_at      DateTime         @default(now())
+  ended_at        DateTime?
+
+  @@map("ingestion_logs")
 }

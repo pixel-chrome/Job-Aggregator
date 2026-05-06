@@ -23,39 +23,51 @@ const parseJobPatchBody = (body: Record<string, unknown>): ModerationService.Upd
         updates.description_preview = body.description_preview;
     }
 
-    if ('company_name' in body) {
-        if (typeof body.company_name !== 'string' || !body.company_name.trim()) return null;
-        updates.company_name = body.company_name;
+    if ('raw_description' in body) {
+        if (body.raw_description !== null && typeof body.raw_description !== 'string') return null;
+        updates.raw_description = body.raw_description;
     }
 
-    if ('location' in body) {
-        if (typeof body.location !== 'string' || !body.location.trim()) return null;
-        updates.location = body.location;
+    if ('helmet_handle' in body) {
+        if (body.helmet_handle !== null && typeof body.helmet_handle !== 'string') return null;
+        updates.helmet_handle = body.helmet_handle;
     }
 
-    if ('contract_type' in body) {
-        if (body.contract_type !== null && typeof body.contract_type !== 'string') return null;
-        updates.contract_type = body.contract_type;
+    if ('seo_alias' in body) {
+        if (body.seo_alias !== null && typeof body.seo_alias !== 'string') return null;
+        updates.seo_alias = body.seo_alias;
     }
 
     if ('status' in body) {
-        if (typeof body.status !== 'string' || !body.status.trim()) return null;
-        updates.status = body.status;
+        if (body.status !== null && (typeof body.status !== 'string' || !body.status.trim())) return null;
+        updates.status = body.status ?? null;
     }
 
-    if ('original_url' in body) {
-        if (body.original_url !== null && typeof body.original_url !== 'string') return null;
-        updates.original_url = body.original_url;
+    if ('application_30_days' in body) {
+        if (body.application_30_days !== null && typeof body.application_30_days !== 'boolean') return null;
+        updates.application_30_days = body.application_30_days ?? null;
     }
 
-    if ('expires_at' in body) {
-        if (body.expires_at === null) {
-            updates.expires_at = null;
-        } else if (typeof body.expires_at === 'string') {
-            const expiresAt = new Date(body.expires_at);
+    if ('ranking' in body) {
+        if (body.ranking === null) {
+            updates.ranking = null;
+        } else if (typeof body.ranking === 'number' && Number.isFinite(body.ranking)) {
+            updates.ranking = BigInt(Math.trunc(body.ranking));
+        } else {
+            return null;
+        }
+    }
 
-            if (Number.isNaN(expiresAt.getTime())) return null;
-            updates.expires_at = expiresAt;
+    if ('premium_bool' in body) {
+        if (body.premium_bool !== null && typeof body.premium_bool !== 'boolean') return null;
+        updates.premium_bool = body.premium_bool ?? null;
+    }
+
+    if ('premium_int' in body) {
+        if (body.premium_int === null) {
+            updates.premium_int = null;
+        } else if (typeof body.premium_int === 'number' && Number.isFinite(body.premium_int)) {
+            updates.premium_int = BigInt(Math.trunc(body.premium_int));
         } else {
             return null;
         }
@@ -105,9 +117,8 @@ export const patchJob = async (req: Request, res: Response) => {
 };
 
 export const banUser = async (req: Request, res: Response) => {
-    const userId = Number.parseInt(req.params.id, 10);
-
-    if (Number.isNaN(userId)) {
+    const userId = req.params.id;
+    if (!userId || !userId.trim()) {
         return res.status(400).json({ message: 'Identifiant utilisateur invalide' });
     }
 
