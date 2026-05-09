@@ -1,4 +1,6 @@
 import { apiDelay } from "../utils/delay";
+import { upsertOfferFromApi, type ApiJob } from "./offerIngestion.js";
+import process from "process";
 
 export async function getJobs() {
     await apiDelay();
@@ -19,6 +21,12 @@ export async function getJobs() {
         throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const jobs = await response.json();
-    return jobs;
+    const payload = await response.json();
+    const jobs: ApiJob[] = Array.isArray(payload?.values) ? payload.values : [];
+
+    for (const job of jobs) {
+        await upsertOfferFromApi(job);
+    }
+
+    return payload;
 }
