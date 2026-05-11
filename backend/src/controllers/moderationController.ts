@@ -82,7 +82,9 @@ const parseJobPatchBody = (body: Record<string, unknown>): ModerationService.Upd
 
 export const deleteJob = async (req: Request, res: Response) => {
     try {
-        await ModerationService.deleteJob(req.params.id);
+        const rawId = req.params.id;
+        const jobId = Array.isArray(rawId) ? rawId[0] : rawId;
+        await ModerationService.deleteJob(jobId);
         return res.status(200).json({ message: 'Offre supprimee avec succes' });
     } catch (error) {
         if (isKnownPrismaError(error) && error.code === 'P2025') {
@@ -105,7 +107,9 @@ export const patchJob = async (req: Request, res: Response) => {
     }
 
     try {
-        const updatedJob = await ModerationService.updateJob(req.params.id, updates);
+        const rawId = req.params.id;
+        const jobId = Array.isArray(rawId) ? rawId[0] : rawId;
+        const updatedJob = await ModerationService.updateJob(jobId, updates);
         return res.status(200).json(updatedJob);
     } catch (error) {
         if (isKnownPrismaError(error) && error.code === 'P2025') {
