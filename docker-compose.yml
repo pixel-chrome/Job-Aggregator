@@ -1,12 +1,12 @@
 services:
   frontend:
     build:
-      context: ./frontend/src
+      context: ./frontend
       dockerfile: Dockerfile
     ports:
       - "5173:5173"
     volumes:
-      - ./frontend/src:/app
+      - ./frontend:/app
       - /app/node_modules
     environment:
       - VITE_API_URL=${VITE_API_URL}
@@ -25,6 +25,7 @@ services:
       - ./backend:/app
       - /app/node_modules
     environment:
+      - DATABASE_URL=${DATABASE_URL}
       - DB_HOST=database
       - DB_PORT=3306
       - DB_NAME=${DB_NAME}

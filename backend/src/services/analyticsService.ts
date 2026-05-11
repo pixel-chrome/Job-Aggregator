@@ -1,7 +1,7 @@
 import { prisma } from '../utils/prisma.js';
 
 export const getAllUsers = async () => {
-  return prisma.users.findMany({
+  return prisma.user.findMany({
     select: {
       id: true,
       email: true,
@@ -16,10 +16,10 @@ export const getAllUsers = async () => {
 };
 
 export const getStats = async () => {
-  const totalUsers = await prisma.users.count();
-  const totalOffers = await prisma.offers.count();
-  const totalSavedOffers = await prisma.saved_offers.count();
-  const activeUsers = await prisma.users.count({ where: { is_active: true } });
+  const totalUsers = await prisma.user.count();
+  const totalOffers = await prisma.offer.count();
+  const totalSavedOffers = await prisma.savedOffer.count();
+  const activeUsers = await prisma.user.count({ where: { is_active: true } });
 
   return {
     totalUsers,

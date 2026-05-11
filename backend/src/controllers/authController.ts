@@ -9,7 +9,9 @@ export const login = async (req: Request, res: Response) => {
 
         return res.status(200).json(result);
     } catch (error) {
-        return res.status(401).json({ message: error instanceof Error ? error.message : "Authentication failed" });
+        const message = error instanceof Error ? error.message : 'Authentication failed';
+        const statusCode = message.includes('banni') ? 403 : 401;
+        return res.status(statusCode).json({ message });
     }
 };
 
