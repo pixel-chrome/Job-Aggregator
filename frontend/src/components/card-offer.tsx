@@ -4,45 +4,55 @@ import { useAuth } from '../context/useAuth';
 export type CardOfferProps = {
   id: string;
   title: string;
-  company_name: string;
-  company_logo_url?: string | null;
-  location: string;
-  salary_min?: number | null;
-  salary_max?: number | null;
-  contract_type?: string | null;
+
+  small_company?: {
+    company_name?: string | null;
+    fallback_gallery_url?: string | null;
+  } | null;
+
+  details?: {
+    salary_min?: number | null;
+    salary_max?: number | null;
+  } | null;
+
+  contract_types?: {
+    contract_type?: string | null;
+  }[];
+
+  formatted_places?: {
+    place?: string | null;
+  }[];
+
   isSelected?: boolean;
   onSelect?: (id: string) => void;
 };
 
-const formatSalary = (salaryMin?: number | null, salaryMax?: number | null) => {
-  if (salaryMin !== null && salaryMin !== undefined && salaryMax !== null && salaryMax !== undefined) {
-    return `${salaryMin} - ${salaryMax} €`;
-  }
-  if (salaryMin !== null && salaryMin !== undefined) {
-    return `À partir de ${salaryMin} €`;
-  }
-  if (salaryMax !== null && salaryMax !== undefined) {
-    return `Jusqu'à ${salaryMax} €`;
-  }
+const formatSalary = (min?: number | null, max?: number | null) => {
+  if (min != null && max != null) return `${min} - ${max} €`;
+  if (min != null) return `À partir de ${min} €`;
+  if (max != null) return `Jusqu'à ${max} €`;
   return 'Non précisé';
 };
 
-const getCompanyInitial = (name: string) => name.trim().slice(0, 2).toUpperCase();
+const getCompanyInitial = (name?: string | null) => {
+  if (!name) return '?';
+  return name.trim().slice(0, 2).toUpperCase();
+};
 
 function CardOffer({
   id,
   title,
-  company_name,
-  company_logo_url,
-  location,
-  salary_min,
-  salary_max,
-  contract_type,
+  small_company,
+  details,
+  contract_types,
+  formatted_places,
   isSelected,
   onSelect,
 }: CardOfferProps) {
   const { role } = useAuth();
-  const salaryLabel = formatSalary(salary_min, salary_max);
+
+  const companyName = small_company?.company_name;
+  const salaryLabel = formatSalary(details?.salary_min, details?.salary_max);
   const canSelect = Boolean(onSelect);
 
   return (
@@ -69,33 +79,45 @@ function CardOffer({
       <div className="flex min-h-[80px] items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/10 text-xs font-semibold text-white">
-            {company_logo_url ? (
+            {small_company?.fallback_gallery_url ? (
               <img
-                src={company_logo_url}
-                alt={company_name}
+                src={small_company.fallback_gallery_url}
+                alt={companyName ?? 'company'}
                 className="h-full w-full object-cover"
                 loading="lazy"
               />
             ) : (
-              <span>{getCompanyInitial(company_name)}</span>
+              <span>{getCompanyInitial(companyName)}</span>
             )}
           </div>
+
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-lg font-semibold text-white">{title}</h3>
-              {contract_type && (
+
+              {contract_types?.[0]?.contract_type && (
                 <span className="rounded-full border border-[#d8b25e]/40 bg-[#1f1a12] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]">
-                  {contract_type}
+                  {contract_types[0].contract_type}
                 </span>
               )}
             </div>
-            <p className="text-sm text-white/80">{company_name}</p>
-            <p className="text-xs text-white/60">{location}</p>
+
+            <p className="text-sm text-white/80">
+              {companyName ?? 'Entreprise inconnue'}
+            </p>
+
+            <p className="text-xs text-white/60">
+              {formatted_places?.[0]?.place ?? 'Non précisé'}
+            </p>
           </div>
         </div>
+
         <div className="text-right">
-          <p className="text-lg font-semibold text-[#f6d889]">{salaryLabel}</p>
+          <p className="text-lg font-semibold text-[#f6d889]">
+            {salaryLabel}
+          </p>
           <p className="text-xs text-white/40">Salaire</p>
+
           {role === 'ADMIN' ? (
             <div className="mt-2 flex items-center justify-end gap-2">
               <button
@@ -105,6 +127,7 @@ function CardOffer({
               >
                 <Trash2 size={13} />
               </button>
+
               <button
                 type="button"
                 title="Modifier l'offre"
@@ -120,4 +143,4 @@ function CardOffer({
   );
 }
 
-export default CardOffer
+export default CardOffer;

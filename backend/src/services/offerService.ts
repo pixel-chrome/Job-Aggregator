@@ -7,12 +7,34 @@ export const getOffers = async () => {
         select: {
             id: true,
             title: true,
-            company_name: true,
-            company_logo_url: true,
-            location: true,
-            salary_min: true,
-            salary_max: true,
-            contract_type: true
-        }
+            published_at: true,
+
+            small_company: {
+                select: {
+                    company_name: true,
+                    fallback_gallery_url: true,
+                },
+            },
+
+            details: {
+                select: {
+                    salary_min: true,
+                    salary_max: true,
+                    salary_currency: true,
+                },
+            },
+
+            formatted_places: {
+                select: {
+                    place: true,
+                },
+            },
+
+            contract_types: {
+                select: {
+                    contract_type: true,
+                },
+            },
+        },
     });
-}
+};

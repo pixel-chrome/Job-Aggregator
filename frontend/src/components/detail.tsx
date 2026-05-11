@@ -76,6 +76,7 @@ function Detail({ selectedOfferId }: DetailProps) {
   const skillHighlights = detail.skills.length > 0 ? detail.skills.slice(0, 6) : [];
   const contractTags = detail.contract_types.length > 0 ? detail.contract_types : [];
   const description = detail.description || detail.raw_description || "Description indisponible.";
+  const descriptionPreview = detail.description_preview ?? description;
   const missionHighlights = getHighlights(description);
   const infoItems = [
     { label: "Localisation", value: detail.location },
@@ -88,7 +89,21 @@ function Detail({ selectedOfferId }: DetailProps) {
       label: "Formats", 
       value: contractTags.length > 0 ? contractTags.join(" • ") : "Non précisé",
     },
+    { label: "Télétravail", value: detail.accept_remote ?? "Non précisé" },
+    {
+      label: "Rythme remote",
+      value:
+        detail.remote_policy_days_per_week !== null
+          ? `${detail.remote_policy_days_per_week} jours/sem.`
+          : detail.remote_policy_frequency ?? "Non précisé",
+    },
+    { label: "Prise de poste", value: detail.start ?? "Non précisé" },
+    { label: "Langue", value: detail.locale ?? "Non précisé" },
     { label: "Salaire", value: salaryLabel },
+    {
+      label: "Salaire max annuel",
+      value: detail.salary_max_per_year ? `${detail.salary_max_per_year} €` : "Non précisé",
+    },
     { label: "Publication", value: formatDate(detail.published_at) },
   ];
 
@@ -179,8 +194,23 @@ function Detail({ selectedOfferId }: DetailProps) {
         <div className="space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-white">Résumé du poste</h3>
-            <p className="mt-2 text-sm text-white/60 leading-relaxed">{description}</p>
+            <p className="mt-2 text-sm text-white/60 leading-relaxed">{descriptionPreview}</p>
           </div>
+          {detail.tags.length > 0 ? (
+            <div>
+              <h4 className="text-sm font-semibold text-white">Mots-clés</h4>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {detail.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-white/10 bg-[#101116] px-3 py-1 text-xs text-white/70"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div>
             <h4 className="text-sm font-semibold text-white">Missions clés</h4>
             <ul className="mt-3 space-y-2 text-sm text-white/60">
@@ -237,6 +267,9 @@ function Detail({ selectedOfferId }: DetailProps) {
           <div className="rounded-3xl border border-white/10 bg-[#15161b] p-4">
             <h4 className="text-sm font-semibold text-white">Entreprise</h4>
             <p className="mt-2 text-sm text-white/60">{detail.company_name}</p>
+            {detail.company_type ? (
+              <p className="mt-1 text-xs text-white/50">{detail.company_type}</p>
+            ) : null}
             <p className="mt-1 text-xs text-white/50">{detail.location}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {contractTags.length > 0 ? (
