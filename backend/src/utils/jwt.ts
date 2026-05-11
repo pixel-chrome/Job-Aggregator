@@ -5,7 +5,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'ta_cle_secrete';
 export type UserRole = 'user' | 'admin';
 
 export interface AuthTokenPayload extends jwt.JwtPayload {
-    userId: number | string;
+    userId: number;
     role: UserRole;
 }
 
@@ -23,7 +23,9 @@ export const verifyToken = (token: string): AuthTokenPayload => {
     const payload = decoded as jwt.JwtPayload & { userId?: unknown; role?: unknown };
 
     if (
-        (typeof payload.userId !== 'number' && typeof payload.userId !== 'string') ||
+        typeof payload.userId !== 'number' ||
+        !Number.isInteger(payload.userId) ||
+        payload.userId <= 0 ||
         (payload.role !== 'user' && payload.role !== 'admin')
     ) {
         throw new Error('Invalid token payload');
