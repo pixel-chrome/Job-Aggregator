@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import Offers from '../components/offers'
 import Detail from '../components/detail'
@@ -8,6 +9,7 @@ function PagePrincipale() {
   const navigate = useNavigate()
   const { isAuthenticated, role, isAdmin, clearSession } = useAuth()
   const resolvedRole = role ?? 'USER'
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null)
 
   const shortcuts = isAdmin
     ? [
@@ -81,10 +83,10 @@ function PagePrincipale() {
             
           <section className="grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <Offers />
+              <Offers selectedOfferId={selectedOfferId} onSelectOffer={setSelectedOfferId} />
             </div>
             <div className="lg:col-span-7">
-              <Detail />
+              <Detail selectedOfferId={selectedOfferId} />
             </div>
           </section>
         </main>
