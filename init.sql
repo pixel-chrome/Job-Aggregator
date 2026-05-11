@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS users (
-    id            CHAR(36)     NOT NULL DEFAULT (UUID()),
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     email         VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     username      VARCHAR(100) NOT NULL,
@@ -228,7 +228,7 @@ COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS saved_offers (
     id        CHAR(36)     NOT NULL DEFAULT (UUID()),
-    user_id   CHAR(36)     NOT NULL,
+    user_id   INT UNSIGNED NOT NULL,
     offer_id  CHAR(36)     NOT NULL,
     saved_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

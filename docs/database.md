@@ -18,7 +18,7 @@ PostgreSQL offrait un type `UUID` natif et un support des arrays, mais MySQL a e
 ```mermaid
 erDiagram
   USERS {
-    char(36)    id PK
+    int unsigned id PK
     varchar(255) email UK
     varchar(255) password_hash
     varchar(100) username UK
@@ -147,7 +147,7 @@ erDiagram
   }
   SAVED_OFFERS {
     char(36)    id PK
-    char(36)    user_id FK
+    int unsigned user_id FK
     char(36)    offer_id FK
     datetime    saved_at
   }
@@ -203,7 +203,7 @@ Gere l'authentification et les roles d'acces.
 
 | Colonne | Type | Contrainte | Description |
 |---|---|---|---|
-| `id` | `CHAR(36)` | PK, NOT NULL | Identifiant unique UUID |
+| `id` | `INT UNSIGNED` | PK, NOT NULL, AUTO_INCREMENT | Identifiant unique |
 | `email` | `VARCHAR(255)` | NOT NULL, UNIQUE | Email de connexion |
 | `password_hash` | `VARCHAR(255)` | NOT NULL | Mot de passe hashe |
 | `username` | `VARCHAR(100)` | NOT NULL, UNIQUE | Nom d'affichage |
@@ -406,7 +406,7 @@ Table de liaison pour les offres sauvegardees par les utilisateurs.
 | Colonne | Type | Contrainte | Description |
 |---|---|---|---|
 | `id` | `CHAR(36)` | PK, NOT NULL | Identifiant unique UUID |
-| `user_id` | `CHAR(36)` | FK → users(id), CASCADE | Utilisateur |
+| `user_id` | `INT UNSIGNED` | FK → users(id), CASCADE | Utilisateur |
 | `offer_id` | `CHAR(36)` | FK → offers(id), CASCADE | Offre sauvegardee |
 | `saved_at` | `DATETIME` | NOT NULL, DEFAULT NOW() | Date de sauvegarde |
 

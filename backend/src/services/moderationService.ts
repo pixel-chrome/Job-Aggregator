@@ -27,7 +27,7 @@ export const updateJob = async (id: string, updates: UpdateJobInput) => {
     });
 };
 
-export const banUser = async (id: string) => {
+export const banUser = async (id: number) => {
     return prisma.user.update({
         where: { id },
         data: { is_active: false },

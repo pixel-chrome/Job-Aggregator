@@ -117,8 +117,8 @@ export const patchJob = async (req: Request, res: Response) => {
 };
 
 export const banUser = async (req: Request, res: Response) => {
-    const userId = req.params.id;
-    if (!userId || !userId.trim()) {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
         return res.status(400).json({ message: 'Identifiant utilisateur invalide' });
     }
 
