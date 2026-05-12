@@ -2,6 +2,51 @@ import argon2 from 'argon2';
 import { generateToken, type UserRole } from '../utils/jwt.js';
 import { prisma } from '../utils/prisma.js';
 
+const MAX_IMAGE_BYTES = 1_500_000;
+const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const DATA_URL_PATTERN = /^data:(image\/(?:png|jpeg|webp|gif));base64,([a-z0-9+/=\s]+)$/i;
+
+type ProfileMediaPatch = {
+    avatar_url?: string | null;
+    banner_url?: string | null;
+};
+
+const publicUserSelect = {
+    id: true,
+    email: true,
+    username: true,
+    role: true,
+    is_active: true,
+    avatar_url: true,
+    banner_url: true,
+    createdAt: true,
+    updatedAt: true,
+} as const;
+
+const normalizeImageDataUrl = (value: string, fieldName: string) => {
+    const trimmedValue = value.trim();
+    const match = DATA_URL_PATTERN.exec(trimmedValue);
+
+    if (!match) {
+        throw new Error(`${fieldName} invalide`);
+    }
+
+    const mimeType = match[1].toLowerCase();
+
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) {
+        throw new Error(`${fieldName} invalide`);
+    }
+
+    const normalizedBase64 = match[2].replace(/\s+/g, '');
+    const rawSize = Buffer.byteLength(normalizedBase64, 'base64');
+
+    if (!Number.isFinite(rawSize) || rawSize <= 0 || rawSize > MAX_IMAGE_BYTES) {
+        throw new Error(`${fieldName} trop volumineux`);
+    }
+
+    return `data:${mimeType};base64,${normalizedBase64}`;
+};
+
 const assertValidRole = (role: string): UserRole => {
     if (role === 'user' || role === 'admin') {
         return role;
@@ -51,5 +96,34 @@ export const register = async (email: string, password_plain: string) => {
     const token = generateToken({ userId: newUser.id, role });
 
     return { token, user: { email: newUser.email, role } };
+};
+
+export const getCurrentUser = async (userId: number) => {
+    return prisma.user.findUnique({
+        where: { id: userId },
+        select: publicUserSelect,
+    });
+};
+
+export const updateProfileMedia = async (userId: number, mediaPatch: ProfileMediaPatch) => {
+    const data: ProfileMediaPatch = {};
+
+    if (mediaPatch.avatar_url !== undefined) {
+        data.avatar_url = mediaPatch.avatar_url === null ? null : normalizeImageDataUrl(mediaPatch.avatar_url, 'Photo de profil');
+    }
+
+    if (mediaPatch.banner_url !== undefined) {
+        data.banner_url = mediaPatch.banner_url === null ? null : normalizeImageDataUrl(mediaPatch.banner_url, 'Bannière');
+    }
+
+    if (Object.keys(data).length === 0) {
+        throw new Error('Aucune image à mettre à jour');
+    }
+
+    return prisma.user.update({
+        where: { id: userId },
+        data,
+        select: publicUserSelect,
+    });
 };
 
