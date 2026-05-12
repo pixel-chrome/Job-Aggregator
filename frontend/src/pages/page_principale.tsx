@@ -10,6 +10,9 @@ function PagePrincipale() {
   const { isAuthenticated, role, clearSession } = useAuth()
   const resolvedRole = role ?? 'USER'
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null)
+  const [totalOffers, setTotalOffers] = useState<number | null>(null)
+  const [displayedCount, setDisplayedCount] = useState<number | null>(null)
+  const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(false)
 
   return (
     <div className="relative min-h-screen bg-[#0b0d10] text-white">
@@ -23,7 +26,7 @@ function PagePrincipale() {
       <div className="relative z-10 min-h-screen">
         <Sidebar />
 
-        <main className="min-h-screen px-8 py-8 lg:pl-[120px]">
+  <main className="min-h-screen flex h-screen flex-col px-8 py-8 lg:pl-[120px]">
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="rounded-full border border-white/10 bg-[#121318]/80 px-3 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-white/70">
@@ -50,15 +53,29 @@ function PagePrincipale() {
               </div>
             </div>
 
-            <PageHeader />
+            <PageHeader total={totalOffers} displayed={displayedCount ?? undefined} collapsed={headerCollapsed} />
           </div>
             
-          <section className="grid gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <Offers selectedOfferId={selectedOfferId} onSelectOffer={setSelectedOfferId} />
+          <section className="grid gap-8 lg:grid-cols-12 flex-1 min-h-0">
+            <div className="lg:col-span-5 flex min-h-0">
+              <div className="flex w-full flex-col min-h-0">
+                <Offers
+                selectedOfferId={selectedOfferId}
+                onSelectOffer={setSelectedOfferId}
+                onTotal={(t) => setTotalOffers(t)}
+                  onDisplayedCount={(c) => setDisplayedCount(c)}
+                  onHeaderCollapseChange={(c) => setHeaderCollapsed(c)}
+                  onFirstOffer={(id) => {
+                  // only set if nothing selected yet
+                  setSelectedOfferId((cur) => cur ?? id);
+                }}
+                />
+              </div>
             </div>
-            <div className="lg:col-span-7">
-              <Detail selectedOfferId={selectedOfferId} />
+            <div className="lg:col-span-7 flex min-h-0">
+              <div className="flex w-full flex-col min-h-0">
+                <Detail selectedOfferId={selectedOfferId} onHeaderCollapseChange={(c) => setHeaderCollapsed(c)} />
+              </div>
             </div>
           </section>
         </main>

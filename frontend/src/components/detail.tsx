@@ -3,6 +3,7 @@ import { useDetail } from "../hook/useDetail";
 
 type DetailProps = {
   selectedOfferId: string | null;
+  onHeaderCollapseChange?: (collapsed: boolean) => void;
 };
 
 const formatSalary = (
@@ -40,7 +41,7 @@ const getHighlights = (text: string) =>
     .filter(Boolean)
     .slice(0, 4);
 
-function Detail({ selectedOfferId }: DetailProps) {
+function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
   const { detail, loading, error } = useDetail(selectedOfferId);
 
   if (!selectedOfferId) {
@@ -109,6 +110,39 @@ function Detail({ selectedOfferId }: DetailProps) {
 
   return (
     <section className="flex h-full w-full flex-col gap-6 rounded-[32px] border border-white/10 bg-[#121316] p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.35)]">
+      {/* wrapper ensures this panel can shrink and inner area becomes scrollable */}
+      <div className="flex min-h-0 w-full flex-col">
+        {/* sticky mini header for detail (title, salary, company) */}
+        <div className="sticky top-0 z-20 mb-3 bg-transparent">
+          <div className="rounded-2xl border border-white/10 bg-[#15161b]/80 px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/10 text-sm font-semibold text-white">
+                {detail.company_logo_url ? (
+                  <img src={detail.company_logo_url} alt={detail.company_name} className="h-full w-full object-cover" />
+                ) : (
+                  <span>{getCompanyInitial(detail.company_name)}</span>
+                )}
+              </div>
+              <div>
+                <div className="text-sm font-semibold">{detail.title}</div>
+                <div className="text-xs text-white/60">{detail.company_name} • {salaryLabel}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {detail.original_url ? (
+                <a href={detail.original_url} target="_blank" rel="noreferrer" className="rounded-full bg-[#f6d889] px-3 py-2 text-sm font-semibold text-[#1a1203]">Postuler</a>
+              ) : (
+                <button className="cursor-not-allowed rounded-full bg-[#f6d889]/50 px-3 py-2 text-sm font-semibold text-[#1a1203]" disabled>Postuler</button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div onScroll={(e) => {
+          const target = e.currentTarget as HTMLDivElement;
+          const collapsed = target.scrollTop > 10;
+          if (typeof onHeaderCollapseChange === 'function') onHeaderCollapseChange(collapsed);
+        }} className="overflow-y-auto pr-2 pb-4">
       <div className="flex items-center justify-between">
         <button className="gold-particle-hover flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#15171b] text-white/70">
           <ArrowLeft size={18} />
@@ -298,8 +332,12 @@ function Detail({ selectedOfferId }: DetailProps) {
             ) : null}
           </div>
         </div>
+        </div>
       </div>
+    </div>
+
     </section>
+    
   );
 }
 
