@@ -4,12 +4,14 @@ export interface UpdateJobInput {
     title?: string;
     description?: string;
     description_preview?: string | null;
-    company_name?: string;
-    location?: string;
-    contract_type?: string | null;
-    status?: string;
-    original_url?: string | null;
-    expires_at?: Date | null;
+    raw_description?: string | null;
+    helmet_handle?: string | null;
+    seo_alias?: string | null;
+    status?: string | null;
+    application_30_days?: boolean | null;
+    ranking?: bigint | null;
+    premium_bool?: boolean | null;
+    premium_int?: bigint | null;
 }
 
 export const deleteJob = async (id: string) => {
