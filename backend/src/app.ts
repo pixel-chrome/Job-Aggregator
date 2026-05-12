@@ -2,7 +2,6 @@ import dotenv from 'dotenv';
 import express from 'express';
 import authRoutes from './routes/authRoutes.js';
 import moderationRoutes from './routes/moderationRoutes.js';
-import dotenv from 'dotenv';
 import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
