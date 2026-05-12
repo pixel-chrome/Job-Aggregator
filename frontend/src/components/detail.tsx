@@ -1,6 +1,8 @@
 import { Bookmark, Briefcase, Building2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDetail } from "../hook/useDetail";
+import { createApplication, listApplications } from "../utils/applications";
+import { isOfferSaved, toggleSavedOffer } from "../utils/savedOffers";
 
 type DetailProps = {
   selectedOfferId: string | null;
@@ -45,6 +47,17 @@ const getHighlights = (text: string) =>
 function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
   const { detail, loading, error } = useDetail(selectedOfferId);
   const [animatedPercent, setAnimatedPercent] = useState(0);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isApplyOpen, setIsApplyOpen] = useState(false);
+  const [hasApplied, setHasApplied] = useState(false);
+  const [applyNotice, setApplyNotice] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [cvUrl, setCvUrl] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
   const skillMatchPercent = detail
     ? Math.min((detail.skills?.length ?? 0) * 12, 100)
     : 0;
@@ -54,6 +67,23 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
     const frame = requestAnimationFrame(() => setAnimatedPercent(skillMatchPercent));
     return () => cancelAnimationFrame(frame);
   }, [skillMatchPercent]);
+
+  useEffect(() => {
+    if (!detail?.id) return;
+    setIsSaved(isOfferSaved(detail.id));
+  }, [detail?.id]);
+
+  useEffect(() => {
+    if (!detail?.id) return;
+    listApplications()
+      .then((applications) => {
+        const exists = applications.some((item) => item.offerId === detail.id);
+        setHasApplied(exists);
+      })
+      .catch(() => {
+        setHasApplied(false);
+      });
+  }, [detail?.id]);
 
   if (!selectedOfferId) {
     return (
@@ -122,10 +152,10 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
       {/* wrapper ensures this panel can shrink and inner area becomes scrollable */}
       <div className="flex min-h-0 w-full flex-col">
         {/* sticky mini header for detail (title, salary, company) */}
-        <div className="sticky top-0 z-20 mb-4 bg-transparent">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#15161b]/80 px-5 py-4 backdrop-blur">
+        <div className="sticky top-0 z-20 mb-6 bg-transparent">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b1c22]/90 to-[#131419]/90 px-6 py-5 shadow-[0_18px_45px_rgba(0,0,0,0.35)] backdrop-blur">
             <div className="flex items-center gap-4">
-              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/10 text-sm font-semibold text-white">
+              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/10 text-sm font-semibold text-white">
                 {detail.company_logo_url ? (
                   <img src={detail.company_logo_url} alt={detail.company_name} className="h-full w-full object-cover" />
                 ) : (
@@ -133,15 +163,16 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
                 )}
               </div>
               <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Détail de l'offre</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="text-base font-semibold">{detail.title}</div>
+                  <div className="text-lg font-semibold text-white">{detail.title}</div>
                   {detail.contract_type ? (
                     <span className="rounded-full border border-[#d8b25e]/50 bg-[#1f1a12] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]">
                       {detail.contract_type}
                     </span>
                   ) : null}
                 </div>
-                <div className="text-xs text-white/60">
+                <div className="text-sm text-white/60">
                   {detail.company_name} • {detail.location}
                 </div>
               </div>
@@ -150,29 +181,52 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
               <span className="rounded-full border border-[#d8b25e]/40 bg-[#1f1a12] px-3 py-1 text-xs font-semibold text-[#f6d889]">
                 {salaryLabel}
               </span>
-              <button className="gold-particle-hover flex items-center gap-2 rounded-full border border-white/10 bg-[#15171b] px-3 py-2 text-sm text-white/70">
-                <Bookmark size={14} /> Sauvegarder
+              <button
+                type="button"
+                onClick={() => {
+                  if (!detail) return;
+                  const { saved } = toggleSavedOffer({
+                    id: detail.id,
+                    title: detail.title,
+                    company: detail.company_name,
+                    location: detail.location,
+                    savedAt: new Date().toISOString(),
+                  });
+                  setIsSaved(saved);
+                }}
+                className={`gold-particle-hover flex items-center gap-2 rounded-full border px-3 py-2 text-sm transition ${
+                  isSaved
+                    ? "border-[#58A6FF]/50 bg-[#151b2a] text-[#58A6FF]"
+                    : "border-white/10 bg-[#15171b] text-white/70"
+                }`}
+              >
+                <Bookmark size={14} /> {isSaved ? "Sauvegardé" : "Sauvegarder"}
               </button>
-              {detail.original_url ? (
-                <a
-                  href={detail.original_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-full bg-[#f6d889] px-3 py-2 text-sm font-semibold text-[#1a1203]"
-                >
-                  Postuler
-                </a>
-              ) : (
-                <button
-                  className="cursor-not-allowed rounded-full bg-[#f6d889]/50 px-3 py-2 text-sm font-semibold text-[#1a1203]"
-                  disabled
-                >
-                  Postuler
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitError(null);
+                  setSubmitSuccess(false);
+                  setIsApplyOpen(true);
+                }}
+                disabled={hasApplied}
+                className={`rounded-full px-3 py-2 text-sm font-semibold transition ${
+                  hasApplied
+                    ? "cursor-not-allowed bg-[#f6d889]/40 text-[#1a1203]/70"
+                    : "bg-[#f6d889] text-[#1a1203]"
+                }`}
+              >
+                {hasApplied ? "Déjà postulé" : "Postuler"}
+              </button>
             </div>
           </div>
         </div>
+
+        {applyNotice ? (
+          <div className="mb-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+            Candidature envoyée avec succès.
+          </div>
+        ) : null}
 
         <div onScroll={(e) => {
           const target = e.currentTarget as HTMLDivElement;
@@ -180,38 +234,6 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
           if (typeof onHeaderCollapseChange === 'function') onHeaderCollapseChange(collapsed);
         }} className="overflow-y-auto pr-2 pb-6">
       <div className="space-y-8">
-      <div className="flex items-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/10 text-black">
-          {detail.company_logo_url ? (
-            <img
-              src={detail.company_logo_url}
-              alt={detail.company_name}
-              className="h-full w-full object-cover"
-              loading="lazy"
-            />
-          ) : (
-            <span className="text-lg font-bold text-white">
-              {getCompanyInitial(detail.company_name)}
-            </span>
-          )}
-        </div>
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <h2 className="text-3xl font-semibold">{detail.title}</h2>
-            {detail.contract_type ? (
-              <span className="rounded-full border border-[#d8b25e]/50 bg-[#1f1a12] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]">
-                {detail.contract_type}
-              </span>
-            ) : null}
-          </div>
-          <p className="text-sm text-white/60">
-            {detail.company_name} • {detail.location}
-          </p>
-          <p className="text-xs text-white/40">
-            {formatDate(detail.published_at)} • {salaryLabel}
-          </p>
-        </div>
-      </div>
 
       <div className="flex flex-wrap items-center gap-6">
         <div
@@ -355,6 +377,131 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
       </div>
     </div>
 
+      {isApplyOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-[#121318] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.55)]">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Postuler</p>
+                <h3 className="mt-2 text-xl font-semibold text-white">{detail.title}</h3>
+                <p className="mt-1 text-sm text-white/60">{detail.company_name} • {detail.location}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsApplyOpen(false)}
+                className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/60 transition hover:border-white/30"
+              >
+                Fermer
+              </button>
+            </div>
+
+            <form
+              className="mt-6 grid gap-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (!detail) return;
+                setIsSubmitting(true);
+                setSubmitError(null);
+                setSubmitSuccess(false);
+                try {
+                  await createApplication({
+                    offerId: detail.id,
+                    offerTitle: detail.title,
+                    companyName: detail.company_name,
+                    location: detail.location,
+                    firstName,
+                    lastName,
+                    cvUrl,
+                    linkedinUrl: linkedinUrl || undefined,
+                  });
+                  setSubmitSuccess(true);
+                  setHasApplied(true);
+                  setApplyNotice(true);
+                  setFirstName("");
+                  setLastName("");
+                  setCvUrl("");
+                  setLinkedinUrl("");
+                  setIsApplyOpen(false);
+                  window.setTimeout(() => {
+                    setApplyNotice(false);
+                  }, 4000);
+                } catch (err) {
+                  setSubmitError(err instanceof Error ? err.message : "Erreur inconnue");
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-semibold uppercase tracking-[0.24em] text-white/50">Prénom</label>
+                  <input
+                    value={firstName}
+                    onChange={(event) => setFirstName(event.target.value)}
+                    required
+                    className="mt-2 w-full rounded-xl border border-white/10 bg-[#0f1014] px-4 py-2 text-sm text-white outline-none focus:border-[#58A6FF]/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold uppercase tracking-[0.24em] text-white/50">Nom</label>
+                  <input
+                    value={lastName}
+                    onChange={(event) => setLastName(event.target.value)}
+                    required
+                    className="mt-2 w-full rounded-xl border border-white/10 bg-[#0f1014] px-4 py-2 text-sm text-white outline-none focus:border-[#58A6FF]/60"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold uppercase tracking-[0.24em] text-white/50">Lien du CV</label>
+                <input
+                  type="url"
+                  value={cvUrl}
+                  onChange={(event) => setCvUrl(event.target.value)}
+                  required
+                  placeholder="https://"
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#0f1014] px-4 py-2 text-sm text-white outline-none focus:border-[#58A6FF]/60"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold uppercase tracking-[0.24em] text-white/50">Lien LinkedIn (optionnel)</label>
+                <input
+                  type="url"
+                  value={linkedinUrl}
+                  onChange={(event) => setLinkedinUrl(event.target.value)}
+                  placeholder="https://linkedin.com/in/..."
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#0f1014] px-4 py-2 text-sm text-white outline-none focus:border-[#58A6FF]/60"
+                />
+              </div>
+
+              {submitError ? (
+                <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200">
+                  {submitError}
+                </div>
+              ) : null}
+
+              {submitSuccess ? (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-100">
+                  Candidature envoyée ✅
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-white/50">Les informations seront visibles dans Mes emplois.</p>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="rounded-full bg-[#58A6FF] px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-[#0b0d10] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSubmitting ? "Envoi..." : "Valider la postulation"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </section>
     
   );

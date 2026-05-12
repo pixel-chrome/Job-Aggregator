@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router-dom'
-import { useState, useMemo } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import Offers from '../components/offers'
 import Detail from '../components/detail'
@@ -7,9 +7,11 @@ import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/useAuth'
 function PagePrincipale() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { isAuthenticated, role, clearSession } = useAuth()
   const resolvedRole = role ?? 'USER'
-  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null)
+  const initialOfferId = searchParams.get('offerId')
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(initialOfferId)
   const [totalOffers, setTotalOffers] = useState<number | null>(null)
   const [displayedCount, setDisplayedCount] = useState<number | null>(null)
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(false)
@@ -19,6 +21,7 @@ function PagePrincipale() {
   const [salaryMax, setSalaryMax] = useState<number | null | undefined>(undefined)
   const [experience, setExperience] = useState<string | undefined>(undefined)
   const [sort, setSort] = useState<string | undefined>(undefined)
+
 
   const params = useMemo(() => ({ q, location: locationFilter, salaryMin, salaryMax, experience, sort }), [q, locationFilter, salaryMin, salaryMax, experience, sort]);
 

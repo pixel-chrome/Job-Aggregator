@@ -5,6 +5,7 @@ import moderationRoutes from './routes/moderationRoutes.js';
 import offerRoutes from './routes/offerRoutes.js';
 import detailRoutes from './routes/detailRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
+import applicationRoutes from './routes/applicationRoutes.js';
 import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,7 @@ app.use('/api/offers', offerRoutes);
 app.use('/api/details', detailRoutes);
 app.use('/api/moderation', moderationRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/applications', applicationRoutes);
 
 const PORT = process.env.PORT || 3000;
 
