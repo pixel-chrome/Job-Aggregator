@@ -15,8 +15,7 @@ export const listUsers = async (req: Request, res: Response) => {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return res.status(200).json(users);
-  } catch {
+
     const normalizedUsers = users.map((user) => ({
       ...user,
       created_at: user.createdAt,
