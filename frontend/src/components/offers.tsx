@@ -3,6 +3,8 @@ import CardOffer from "./card-offer";
 import FiltersBar from "./FiltersBar";
 import { useOffers } from "../hook/useOffers";
 
+import type { OfferQueryParams } from "../hook/useOffers";
+
 type OffersProps = {
   selectedOfferId: string | null;
   onSelectOffer: (id: string) => void;
@@ -10,10 +12,17 @@ type OffersProps = {
   onFirstOffer?: (id: string) => void;
   onDisplayedCount?: (count: number) => void;
   onHeaderCollapseChange?: (collapsed: boolean) => void;
+  params?: OfferQueryParams;
+  onFilterChange?: (filterIndex: number) => void;
+  // allow clearing the location (undefined) from FiltersBar
+  onLocationSelect?: (location?: string) => void;
+  onSalaryChange?: (min?: number | null, max?: number | null) => void;
+  onExperienceSelect?: (level?: string) => void;
+  onSortChange?: (sort?: string) => void;
 };
 
-function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange }: OffersProps) {
-  const { offers, loading, fetchOffers, hasMore, total } = useOffers() as any;
+function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange, params, onFilterChange, onLocationSelect, onSalaryChange, onExperienceSelect, onSortChange }: OffersProps) {
+  const { offers, loading, fetchOffers, hasMore, total } = useOffers(params) as any;
 
   // notify parent about total when first available
   if (typeof onTotal === 'function' && total !== null) {
@@ -44,9 +53,9 @@ function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDispl
 
   return (
     <section className="flex h-full w-full flex-col gap-5">
-      <FiltersBar />
+  <FiltersBar onFilterChange={onFilterChange} onLocationSelect={onLocationSelect} onSalaryChange={onSalaryChange} onExperienceSelect={onExperienceSelect} onSortChange={onSortChange} />
   <div ref={listRef} onScroll={handleScroll} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
-        {offers.map((offer) => (
+  {offers.map((offer: any) => (
           <CardOffer
             key={offer.id}
             {...offer}
@@ -70,7 +79,7 @@ function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDispl
               onClick={() => fetchOffers()}
               disabled={loading}
             >
-              {loading ? "Chargement" : "Charger plus"}
+              {loading ? "Chargement..." : "Charger plus"}
             </button>
           ) : (
             offers.length > 0 && (

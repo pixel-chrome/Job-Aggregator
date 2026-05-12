@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import Sidebar from '../components/Sidebar'
 import Offers from '../components/offers'
 import Detail from '../components/detail'
@@ -13,6 +13,14 @@ function PagePrincipale() {
   const [totalOffers, setTotalOffers] = useState<number | null>(null)
   const [displayedCount, setDisplayedCount] = useState<number | null>(null)
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(false)
+  const [q, setQ] = useState<string | undefined>(undefined)
+  const [locationFilter, setLocationFilter] = useState<string | undefined>(undefined)
+  const [salaryMin, setSalaryMin] = useState<number | null | undefined>(undefined)
+  const [salaryMax, setSalaryMax] = useState<number | null | undefined>(undefined)
+  const [experience, setExperience] = useState<string | undefined>(undefined)
+  const [sort, setSort] = useState<string | undefined>(undefined)
+
+  const params = useMemo(() => ({ q, location: locationFilter, salaryMin, salaryMax, experience, sort }), [q, locationFilter, salaryMin, salaryMax, experience, sort]);
 
   return (
     <div className="relative min-h-screen bg-[#0b0d10] text-white">
@@ -53,7 +61,7 @@ function PagePrincipale() {
               </div>
             </div>
 
-            <PageHeader total={totalOffers} displayed={displayedCount ?? undefined} collapsed={headerCollapsed} />
+            <PageHeader total={totalOffers} displayed={displayedCount ?? undefined} collapsed={headerCollapsed} onSearch={(s) => setQ(s)} />
           </div>
             
           <section className="grid gap-8 lg:grid-cols-12 flex-1 min-h-0">
@@ -62,7 +70,18 @@ function PagePrincipale() {
                 <Offers
                 selectedOfferId={selectedOfferId}
                 onSelectOffer={setSelectedOfferId}
-                onTotal={(t) => setTotalOffers(t)}
+                  params={params}
+                  onFilterChange={(idx) => {
+                    console.log('filter clicked', idx)
+                  }}
+                  onLocationSelect={(loc) => setLocationFilter(loc)}
+                  onSalaryChange={(min, max) => {
+                    setSalaryMin(min ?? undefined);
+                    setSalaryMax(max ?? undefined);
+                  }}
+                  onExperienceSelect={(lvl) => setExperience(lvl)}
+                  onSortChange={(s) => setSort(s)}
+                  onTotal={(t) => setTotalOffers(t)}
                   onDisplayedCount={(c) => setDisplayedCount(c)}
                   onHeaderCollapseChange={(c) => setHeaderCollapsed(c)}
                   onFirstOffer={(id) => {

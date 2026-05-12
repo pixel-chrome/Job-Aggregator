@@ -1,4 +1,5 @@
-import { ArrowLeft, Bookmark, Briefcase, Building2 } from "lucide-react";
+import { Bookmark, Briefcase, Building2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useDetail } from "../hook/useDetail";
 
 type DetailProps = {
@@ -43,6 +44,16 @@ const getHighlights = (text: string) =>
 
 function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
   const { detail, loading, error } = useDetail(selectedOfferId);
+  const [animatedPercent, setAnimatedPercent] = useState(0);
+  const skillMatchPercent = detail
+    ? Math.min((detail.skills?.length ?? 0) * 12, 100)
+    : 0;
+
+  useEffect(() => {
+    setAnimatedPercent(0);
+    const frame = requestAnimationFrame(() => setAnimatedPercent(skillMatchPercent));
+    return () => cancelAnimationFrame(frame);
+  }, [skillMatchPercent]);
 
   if (!selectedOfferId) {
     return (
@@ -74,7 +85,6 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
     detail.salary_currency,
     detail.salary_recurrence,
   );
-  const skillHighlights = detail.skills.length > 0 ? detail.skills.slice(0, 6) : [];
   const contractTags = detail.contract_types.length > 0 ? detail.contract_types : [];
   const description = detail.description || detail.raw_description || "Description indisponible.";
   const descriptionPreview = detail.description_preview ?? description;
@@ -87,7 +97,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
   const detailItems = [
     { label: "Type de contrat", value: detail.contract_type ?? "Non précisé" },
     {
-      label: "Formats", 
+      label: "Formats",
       value: contractTags.length > 0 ? contractTags.join(" • ") : "Non précisé",
     },
     { label: "Télétravail", value: detail.accept_remote ?? "Non précisé" },
@@ -100,21 +110,20 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
     },
     { label: "Prise de poste", value: detail.start ?? "Non précisé" },
     { label: "Langue", value: detail.locale ?? "Non précisé" },
-    { label: "Salaire", value: salaryLabel },
     {
       label: "Salaire max annuel",
       value: detail.salary_max_per_year ? `${detail.salary_max_per_year} €` : "Non précisé",
     },
-    { label: "Publication", value: formatDate(detail.published_at) },
   ];
 
+
   return (
-    <section className="flex h-full w-full flex-col gap-6 rounded-[32px] border border-white/10 bg-[#121316] p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.35)]">
+  <section className="flex h-full w-full flex-col gap-8 rounded-[32px] border border-white/10 bg-[#121316] p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.35)] sm:p-8">
       {/* wrapper ensures this panel can shrink and inner area becomes scrollable */}
       <div className="flex min-h-0 w-full flex-col">
         {/* sticky mini header for detail (title, salary, company) */}
-        <div className="sticky top-0 z-20 mb-3 bg-transparent">
-          <div className="rounded-2xl border border-white/10 bg-[#15161b]/80 px-4 py-3 flex items-center justify-between">
+        <div className="sticky top-0 z-20 mb-4 bg-transparent">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#15161b]/80 px-5 py-4 backdrop-blur">
             <div className="flex items-center gap-4">
               <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/10 text-sm font-semibold text-white">
                 {detail.company_logo_url ? (
@@ -124,15 +133,42 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
                 )}
               </div>
               <div>
-                <div className="text-sm font-semibold">{detail.title}</div>
-                <div className="text-xs text-white/60">{detail.company_name} • {salaryLabel}</div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="text-base font-semibold">{detail.title}</div>
+                  {detail.contract_type ? (
+                    <span className="rounded-full border border-[#d8b25e]/50 bg-[#1f1a12] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]">
+                      {detail.contract_type}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="text-xs text-white/60">
+                  {detail.company_name} • {detail.location}
+                </div>
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <span className="rounded-full border border-[#d8b25e]/40 bg-[#1f1a12] px-3 py-1 text-xs font-semibold text-[#f6d889]">
+                {salaryLabel}
+              </span>
+              <button className="gold-particle-hover flex items-center gap-2 rounded-full border border-white/10 bg-[#15171b] px-3 py-2 text-sm text-white/70">
+                <Bookmark size={14} /> Sauvegarder
+              </button>
               {detail.original_url ? (
-                <a href={detail.original_url} target="_blank" rel="noreferrer" className="rounded-full bg-[#f6d889] px-3 py-2 text-sm font-semibold text-[#1a1203]">Postuler</a>
+                <a
+                  href={detail.original_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full bg-[#f6d889] px-3 py-2 text-sm font-semibold text-[#1a1203]"
+                >
+                  Postuler
+                </a>
               ) : (
-                <button className="cursor-not-allowed rounded-full bg-[#f6d889]/50 px-3 py-2 text-sm font-semibold text-[#1a1203]" disabled>Postuler</button>
+                <button
+                  className="cursor-not-allowed rounded-full bg-[#f6d889]/50 px-3 py-2 text-sm font-semibold text-[#1a1203]"
+                  disabled
+                >
+                  Postuler
+                </button>
               )}
             </div>
           </div>
@@ -142,35 +178,8 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
           const target = e.currentTarget as HTMLDivElement;
           const collapsed = target.scrollTop > 10;
           if (typeof onHeaderCollapseChange === 'function') onHeaderCollapseChange(collapsed);
-        }} className="overflow-y-auto pr-2 pb-4">
-      <div className="flex items-center justify-between">
-        <button className="gold-particle-hover flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#15171b] text-white/70">
-          <ArrowLeft size={18} />
-        </button>
-        <div className="flex items-center gap-2">
-          <button className="gold-particle-hover flex items-center gap-2 rounded-full border border-white/10 bg-[#15171b] px-4 py-2 text-xs text-white/70">
-            <Bookmark size={14} /> Sauvegarder
-          </button>
-          {detail.original_url ? (
-            <a
-              href={detail.original_url}
-              target="_blank"
-              rel="noreferrer"
-              className="gold-particle-hover rounded-full bg-[#f6d889] px-4 py-2 text-xs font-semibold text-[#1a1203]"
-            >
-              Postuler
-            </a>
-          ) : (
-            <button
-              className="cursor-not-allowed rounded-full bg-[#f6d889]/50 px-4 py-2 text-xs font-semibold text-[#1a1203]"
-              disabled
-            >
-              Postuler
-            </button>
-          )}
-        </div>
-      </div>
-
+        }} className="overflow-y-auto pr-2 pb-6">
+      <div className="space-y-8">
       <div className="flex items-center gap-4">
         <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/10 text-black">
           {detail.company_logo_url ? (
@@ -186,9 +195,9 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
             </span>
           )}
         </div>
-        <div>
+        <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-semibold">{detail.title}</h2>
+            <h2 className="text-3xl font-semibold">{detail.title}</h2>
             {detail.contract_type ? (
               <span className="rounded-full border border-[#d8b25e]/50 bg-[#1f1a12] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]">
                 {detail.contract_type}
@@ -205,27 +214,36 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-6">
-        <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-[#d8b25e]/60">
-          <div className="absolute inset-2 rounded-full border border-[#d8b25e]/30" />
-          <span className="text-2xl font-semibold text-[#f6d889]">{skillHighlights.length * 12}%</span>
+        <div
+          className="relative flex h-28 w-28 items-center justify-center rounded-full"
+          style={{
+            background: `conic-gradient(#f6d889 ${animatedPercent * 3.6}deg, #58A6FF ${animatedPercent * 3.6}deg, rgba(255,255,255,0.08) 0deg)`,
+            transition: "background 700ms ease",
+          }}
+        >
+          <div className="absolute inset-1.5 rounded-full border border-white/10 bg-[#121316]" />
+          <div className="relative z-10 text-center">
+            <span className="text-2xl font-semibold text-[#f6d889]">{animatedPercent}%</span>
+            <p className="mt-1 text-[0.6rem] uppercase tracking-[0.3em] text-white/50">Match</p>
+          </div>
         </div>
-        <div className="grid flex-1 gap-3 sm:grid-cols-2">
+        <div className="grid flex-1 gap-4 sm:grid-cols-2">
           {infoItems.map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl border border-white/10 bg-[#15161b] px-4 py-3"
+              className="rounded-2xl border border-white/10 bg-[#15161b] px-4 py-4"
             >
               <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">
                 {item.label}
               </p>
-              <p className="mt-2 text-sm text-white/80">{item.value}</p>
+              <p className="mt-2 text-base font-semibold text-white/90">{item.value}</p>
             </div>
           ))}
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div>
             <h3 className="text-sm font-semibold text-white">Résumé du poste</h3>
             <p className="mt-2 text-sm text-white/60 leading-relaxed">{descriptionPreview}</p>
@@ -245,6 +263,39 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
               </div>
             </div>
           ) : null}
+          <div className="rounded-3xl border border-white/10 bg-[#15161b] p-4">
+            <h4 className="text-sm font-semibold text-white">Entreprise</h4>
+            <p className="mt-2 text-sm text-white/60">{detail.company_name}</p>
+            {detail.company_type ? (
+              <p className="mt-1 text-xs text-white/50">{detail.company_type}</p>
+            ) : null}
+            <p className="mt-1 text-xs text-white/50">{detail.location}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {contractTags.length > 0 ? (
+                contractTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-[#d8b25e]/40 bg-[#1f1a12] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]"
+                  >
+                    {tag}
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs text-white/50">Contrat non précisé</span>
+              )}
+            </div>
+            {detail.company_website_url ? (
+              <a
+                href={detail.company_website_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#15161b] px-4 py-2 text-xs text-white/70 transition hover:border-[#d8b25e]/50 hover:text-white"
+              >
+                <Briefcase size={14} className="text-[#f6d889]" />
+                Site de l'entreprise
+              </a>
+            ) : null}
+          </div>
           <div>
             <h4 className="text-sm font-semibold text-white">Missions clés</h4>
             <ul className="mt-3 space-y-2 text-sm text-white/60">
@@ -262,7 +313,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="rounded-3xl border border-white/10 bg-[#15161b] p-4">
             <h4 className="text-sm font-semibold text-white">Compétences clés</h4>
             {detail.skills.length > 0 ? (
@@ -298,39 +349,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
             </ul>
           </div>
 
-          <div className="rounded-3xl border border-white/10 bg-[#15161b] p-4">
-            <h4 className="text-sm font-semibold text-white">Entreprise</h4>
-            <p className="mt-2 text-sm text-white/60">{detail.company_name}</p>
-            {detail.company_type ? (
-              <p className="mt-1 text-xs text-white/50">{detail.company_type}</p>
-            ) : null}
-            <p className="mt-1 text-xs text-white/50">{detail.location}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {contractTags.length > 0 ? (
-                contractTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-[#d8b25e]/40 bg-[#1f1a12] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]"
-                  >
-                    {tag}
-                  </span>
-                ))
-              ) : (
-                <span className="text-xs text-white/50">Contrat non précisé</span>
-              )}
-            </div>
-            {detail.company_website_url ? (
-              <a
-                href={detail.company_website_url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#15161b] px-4 py-2 text-xs text-white/70 transition hover:border-[#d8b25e]/50 hover:text-white"
-              >
-                <Briefcase size={14} className="text-[#f6d889]" />
-                Site de l'entreprise
-              </a>
-            ) : null}
-          </div>
+        </div>
         </div>
         </div>
       </div>
