@@ -138,6 +138,10 @@ function Profil() {
     avatar_url: null,
     banner_url: null,
   });
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({ username: '', email: '' });
+  const [editErrors, setEditErrors] = useState<{ username?: string; email?: string }>({});
+  const [editSaving, setEditSaving] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -298,6 +302,84 @@ function Profil() {
     event.target.value = '';
   };
 
+  const openEditModal = () => {
+    if (profile) {
+      setEditFormData({ username: profile.username, email: profile.email });
+      setEditErrors({});
+      setEditModalOpen(true);
+    }
+  };
+
+  const closeEditModal = () => {
+    setEditModalOpen(false);
+    setEditErrors({});
+  };
+
+  const validateEditForm = (): boolean => {
+    const errors: { username?: string; email?: string } = {};
+
+    if (!editFormData.username.trim()) {
+      errors.username = 'Le nom d\'utilisateur est requis';
+    } else if (editFormData.username.trim().length < 3) {
+      errors.username = 'Le nom d\'utilisateur doit contenir au moins 3 caractères';
+    } else if (editFormData.username.trim().length > 30) {
+      errors.username = 'Le nom d\'utilisateur ne peut pas dépasser 30 caractères';
+    } else if (!/^[a-zA-Z0-9_-]+$/.test(editFormData.username.trim())) {
+      errors.username = 'Le nom d\'utilisateur ne peut contenir que des lettres, chiffres, tirets et underscores';
+    }
+
+    if (!editFormData.email.trim()) {
+      errors.email = 'L\'email est requis';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editFormData.email.trim().toLowerCase())) {
+      errors.email = 'Email invalide';
+    }
+
+    setEditErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSaveProfile = async () => {
+    if (!validateEditForm()) {
+      return;
+    }
+
+    if (!token || !profile) {
+      setMessage('Authentification requise');
+      return;
+    }
+
+    setEditSaving(true);
+    setMessage(null);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: editFormData.username,
+          email: editFormData.email,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Mise à jour impossible');
+      }
+
+      setProfile(data);
+      setMessage('Profil mis à jour avec succès.');
+      closeEditModal();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Mise à jour impossible');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
   return (
     <PageShell
       title="Profil"
@@ -403,7 +485,7 @@ function Profil() {
                   <span className="text-white/40">{profile ? (profile.is_active ? 'Actif' : 'Suspendu') : 'Indisponible'}</span>
                 </div>
               </div>
-              <button className="mt-5 w-full rounded-xl border border-[#d8b25e]/40 px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#f6d889] transition hover:bg-[#f6d889] hover:text-[#141518]">
+              <button type="button" onClick={openEditModal} className="mt-5 w-full rounded-xl border border-[#d8b25e]/40 px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#f6d889] transition hover:bg-[#f6d889] hover:text-[#141518]">
                 Modifier les informations publiques
               </button>
             </div>
@@ -582,6 +664,90 @@ function Profil() {
                   {savingField ? 'Enregistrement...' : 'Valider le cadrage'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {editModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm">
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111217] shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Édition du profil</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">Modifie tes informations publiques</h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeEditModal}
+                disabled={editSaving}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Annuler
+              </button>
+            </div>
+
+            <div className="space-y-6 px-6 py-6">
+              <div className="space-y-2">
+                <label htmlFor="username" className="block text-sm font-semibold text-white/70">
+                  Nom d'utilisateur
+                </label>
+                <input
+                  type="text"
+                  id="username"
+                  value={editFormData.username}
+                  onChange={(e) => setEditFormData((prev) => ({ ...prev, username: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  placeholder="Entrez votre nom d'utilisateur"
+                  disabled={editSaving}
+                />
+                {editErrors.username && <p className="text-xs text-red-400">{editErrors.username}</p>}
+                <p className="text-xs text-white/40">Min 3, max 30 caractères. Lettres, chiffres, tirets et underscores uniquement.</p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="email" className="block text-sm font-semibold text-white/70">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  value={editFormData.email}
+                  onChange={(e) => setEditFormData((prev) => ({ ...prev, email: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  placeholder="Entrez votre email"
+                  disabled={editSaving}
+                />
+                {editErrors.email && <p className="text-xs text-red-400">{editErrors.email}</p>}
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-white/55">
+                <p className="font-semibold uppercase tracking-[0.24em] text-white/40">Sécurité</p>
+                <p className="mt-2">Tes données sont validées côté serveur et sécurisées. Ne partage jamais ton token d'authentification.</p>
+              </div>
+
+              {message && message.toLowerCase().includes('succès') ? (
+                <p className="rounded-lg bg-[#f6d889]/10 px-4 py-2 text-sm text-[#f6d889]">{message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex gap-3 border-t border-white/10 px-6 py-4">
+              <button
+                type="button"
+                onClick={closeEditModal}
+                disabled={editSaving}
+                className="flex-1 rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveProfile()}
+                disabled={editSaving}
+                className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518] transition hover:bg-[#ffe59d] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {editSaving ? 'Enregistrement...' : 'Enregistrer'}
+              </button>
             </div>
           </div>
         </div>

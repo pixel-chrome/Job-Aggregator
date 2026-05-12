@@ -127,3 +127,81 @@ export const updateProfileMedia = async (userId: number, mediaPatch: ProfileMedi
     });
 };
 
+type ProfilePatch = {
+    username?: string;
+    email?: string;
+};
+
+const validateEmail = (email: string): string => {
+    const trimmed = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    
+    if (!emailRegex.test(trimmed)) {
+        throw new Error('Email invalide');
+    }
+    
+    return trimmed;
+};
+
+const validateUsername = (username: string): string => {
+    const trimmed = username.trim();
+    
+    if (trimmed.length < 3) {
+        throw new Error('Le nom d\'utilisateur doit contenir au moins 3 caractères');
+    }
+    
+    if (trimmed.length > 30) {
+        throw new Error('Le nom d\'utilisateur ne peut pas dépasser 30 caractères');
+    }
+    
+    if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
+        throw new Error('Le nom d\'utilisateur ne peut contenir que des lettres, chiffres, tirets et underscores');
+    }
+    
+    return trimmed;
+};
+
+export const updateProfile = async (userId: number, profilePatch: ProfilePatch) => {
+    const data: ProfilePatch = {};
+    
+    if (profilePatch.username !== undefined) {
+        const validatedUsername = validateUsername(profilePatch.username);
+        
+        // Check if username is already taken by another user
+        const existingUser = await prisma.user.findUnique({
+            where: { username: validatedUsername }
+        });
+        
+        if (existingUser && existingUser.id !== userId) {
+            throw new Error('Ce nom d\'utilisateur est déjà utilisé');
+        }
+        
+        data.username = validatedUsername;
+    }
+    
+    if (profilePatch.email !== undefined) {
+        const validatedEmail = validateEmail(profilePatch.email);
+        
+        // Check if email is already taken by another user
+        const existingUser = await prisma.user.findUnique({
+            where: { email: validatedEmail }
+        });
+        
+        if (existingUser && existingUser.id !== userId) {
+            throw new Error('Cet email est déjà utilisé');
+        }
+        
+        data.email = validatedEmail;
+    }
+    
+    if (Object.keys(data).length === 0) {
+        throw new Error('Aucune modification à appliquer');
+    }
+    
+    return prisma.user.update({
+        where: { id: userId },
+        data,
+        select: publicUserSelect,
+    });
+};
+

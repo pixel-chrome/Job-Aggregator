@@ -76,3 +76,26 @@ export const updateProfileMedia = async (req: Request, res: Response) => {
         return res.status(400).json({ message });
     }
 };
+
+export const updateProfile = async (req: Request, res: Response) => {
+    try {
+        const authRequest = req as AuthenticatedRequest;
+        const userId = authRequest.auth?.userId;
+
+        if (typeof userId !== 'number') {
+            return res.status(401).json({ message: 'Token invalide' });
+        }
+
+        const { username, email } = req.body as {
+            username?: string;
+            email?: string;
+        };
+
+        const user = await AuthService.updateProfile(userId, { username, email });
+
+        return res.status(200).json(user);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Mise à jour impossible';
+        return res.status(400).json({ message });
+    }
+};

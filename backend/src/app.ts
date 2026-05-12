@@ -25,8 +25,8 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // Security: Limit JSON body size to prevent memory exhaustion from large uploads
-// (images are converted client-side and constrained; this is a secondary guard).
-app.use(express.json({ limit: '2mb' }));
+// (images are converted client-side to WebP and constrained; this is a secondary guard).
+app.use(express.json({ limit: '5mb' }));
 
 // Route mount points
 app.use('/api/auth', authRoutes);
