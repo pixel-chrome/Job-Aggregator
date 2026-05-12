@@ -35,10 +35,10 @@ function Analytics() {
       try {
         setLoading(true);
         const [usersRes, statsRes] = await Promise.all([
-          fetch('http://localhost:3000/api/users', {
+          fetch('http://localhost:3000/api/analytics/users', {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          fetch('http://localhost:3000/api/stats', {
+          fetch('http://localhost:3000/api/analytics/stats', {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -73,7 +73,7 @@ function Analytics() {
 
     try {
       setBanningId(userId);
-      const response = await fetch(`http://localhost:3000/api/users/${userId}`, {
+      const response = await fetch(`http://localhost:3000/api/moderation/users/${userId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

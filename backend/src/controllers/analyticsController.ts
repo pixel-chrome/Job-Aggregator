@@ -10,13 +10,20 @@ export const listUsers = async (req: Request, res: Response) => {
         username: true,
         role: true,
         is_active: true,
-        created_at: true,
-        updated_at: true,
+        createdAt: true,
+        updatedAt: true,
       },
-      orderBy: { created_at: 'desc' },
+      orderBy: { createdAt: 'desc' },
     });
-
     return res.status(200).json(users);
+  } catch {
+    const normalizedUsers = users.map((user) => ({
+      ...user,
+      created_at: user.createdAt,
+      updated_at: user.updatedAt,
+    }));
+
+    return res.status(200).json(normalizedUsers);
   } catch {
     return res.status(500).json({ message: 'Erreur lors de la récupération des utilisateurs' });
   }

@@ -27,8 +27,10 @@ model User {
   is_active      Boolean     @default(true)
   login_attempts Int         @default(0) @db.UnsignedTinyInt
   locked_until   DateTime?
-  created_at     DateTime    @default(now())
-  updated_at     DateTime    @updatedAt
+  avatar_url     String?
+  banner_url     String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
   saved_offers   SavedOffer[]
 
   @@map("users")

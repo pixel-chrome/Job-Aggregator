@@ -2,26 +2,41 @@ import dotenv from 'dotenv';
 import express from 'express';
 import authRoutes from './routes/authRoutes.js';
 import moderationRoutes from './routes/moderationRoutes.js';
+import analyticsRoutes from './routes/analyticsRoutes.js';
 import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Basic server bootstrap and security-related configuration
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env'), override: true });
 
 const app = express();
-app.use(cors());
 
-app.use(express.json());
+// Security: Restrict CORS to the known frontend origin to avoid open CORS.
+// Set FRONTEND_URL in backend/.env for production.
+const corsOptions = {
+  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  credentials: true,
+  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+app.use(cors(corsOptions));
 
+// Security: Limit JSON body size to prevent memory exhaustion from large uploads
+// (images are converted client-side and constrained; this is a secondary guard).
+app.use(express.json({ limit: '2mb' }));
+
+// Route mount points
 app.use('/api/auth', authRoutes);
-app.use('/api', moderationRoutes);
+app.use('/api/moderation', moderationRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+  console.log(`Server is running on port ${PORT}`);
 });
 
 export default app;
