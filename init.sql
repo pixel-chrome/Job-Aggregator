@@ -291,8 +291,8 @@ CREATE TABLE IF NOT EXISTS OfferAiData (
     UNIQUE KEY uq_offer_ai_data_offer (offer_id),
     FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
-  DEFAULT CHARSET=utf8mb4
-  COLLATE=utf8mb4_unicode_ci;
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS IngestionLog (
     id               CHAR(36)      NOT NULL DEFAULT (UUID()),
@@ -308,5 +308,5 @@ CREATE TABLE IF NOT EXISTS IngestionLog (
 
     PRIMARY KEY (id)
 ) ENGINE=InnoDB
-  DEFAULT CHARSET=utf8mb4
-  COLLATE=utf8mb4_unicode_ci;
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
