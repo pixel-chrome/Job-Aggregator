@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS users (
     login_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
     locked_until   DATETIME     NULL DEFAULT NULL,
 
+    avatar_url     TEXT         NULL,
+    banner_url     TEXT         NULL,
+
     created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 

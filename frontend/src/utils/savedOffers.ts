@@ -32,6 +32,7 @@ export const isOfferSaved = (id: string) =>
   loadSavedOffers().some((offer) => offer.id === id);
 
 export const toggleSavedOffer = (offer: SavedOffer) => {
+  // Note: synchronous toggle kept for compatibility; prefer using async API below when authenticated.
   const current = loadSavedOffers();
   const exists = current.some((item) => item.id === offer.id);
   const next = exists
@@ -46,4 +47,74 @@ export const removeSavedOffer = (id: string) => {
   const next = current.filter((item) => item.id !== id);
   saveSavedOffers(next);
   return next;
+};
+
+// --- Async API-backed helpers ---
+const getApiBaseUrl = () => {
+  if (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL as string;
+  }
+  return "http://localhost:3000";
+};
+
+const buildAuthHeaders = () => {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  try {
+    const token = localStorage.getItem("token");
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  } catch {}
+  return headers;
+};
+
+export const loadSavedOffersAsync = async (): Promise<SavedOffer[]> => {
+  try {
+    const headers = buildAuthHeaders();
+    if (!headers["Authorization"]) {
+      return loadSavedOffers();
+    }
+
+    const res = await fetch(`${getApiBaseUrl()}/api/saved-offers`, { headers });
+    const json = await res.json();
+    if (!res.ok) return loadSavedOffers();
+    // Map to frontend SavedOffer shape by reading offer data when possible
+    return json.data.map((row: any) => ({
+      id: row.offer_id,
+      title: row.offer?.title ?? row.offer_id,
+      company: row.offer?.company_name ?? "",
+      location: row.offer?.location ?? "",
+      savedAt: row.saved_at,
+    }));
+  } catch (err) {
+    return loadSavedOffers();
+  }
+};
+
+export const createSavedOfferAsync = async (offerId: string) => {
+  try {
+    const headers = buildAuthHeaders();
+    if (!headers["Authorization"]) throw new Error("Unauthorized");
+    const res = await fetch(`${getApiBaseUrl()}/api/saved-offers`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ offerId }),
+    });
+    if (!res.ok) throw new Error("Failed to save");
+    return true;
+  } catch (err) {
+    return false;
+  }
+};
+
+export const deleteSavedOfferAsync = async (offerId: string) => {
+  try {
+    const headers = buildAuthHeaders();
+    if (!headers["Authorization"]) throw new Error("Unauthorized");
+    const res = await fetch(`${getApiBaseUrl()}/api/saved-offers/${encodeURIComponent(offerId)}`, {
+      method: "DELETE",
+      headers,
+    });
+    return res.ok;
+  } catch (err) {
+    return false;
+  }
 };

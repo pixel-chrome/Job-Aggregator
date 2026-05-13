@@ -22,9 +22,19 @@ const getApiBaseUrl = () => {
 };
 
 export const createApplication = async (payload: ApplicationPayload) => {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+
+  // Attach Authorization header if token exists in localStorage
+  try {
+    const token = localStorage.getItem("token");
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  } catch (err) {
+    // ignore localStorage errors in non-browser environments
+  }
+
   const res = await fetch(`${getApiBaseUrl()}/api/applications`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
   });
 
@@ -37,7 +47,13 @@ export const createApplication = async (payload: ApplicationPayload) => {
 };
 
 export const listApplications = async () => {
-  const res = await fetch(`${getApiBaseUrl()}/api/applications`);
+  const headers: Record<string, string> = {};
+  try {
+    const token = localStorage.getItem("token");
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  } catch {}
+
+  const res = await fetch(`${getApiBaseUrl()}/api/applications`, { headers });
   const json = await res.json();
   if (!res.ok) {
     throw new Error(json?.error ?? "Impossible de charger les candidatures");

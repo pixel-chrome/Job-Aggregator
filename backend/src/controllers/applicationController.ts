@@ -29,7 +29,10 @@ const isNonEmptyString = (value: unknown) => typeof value === "string" && value.
 
 export const listApplications = async (_req: Request, res: Response) => {
   try {
-    const applications = await applicationService.listApplications();
+    // Require authentication: list user's applications only
+    const userId = (_req as any).auth?.userId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const applications = await applicationService.listApplicationsForUser(userId);
     res.json({ data: applications.map(mapApplication) });
   } catch (error) {
     console.error("Erreur lors du chargement des candidatures:", error);
@@ -71,6 +74,7 @@ export const createApplication = async (req: Request, res: Response) => {
       lastName,
       cvUrl,
       linkedinUrl: isNonEmptyString(linkedinUrl) ? linkedinUrl : undefined,
+      userId: (req as any).auth?.userId ?? null,
     });
 
     return res.status(201).json({ data: mapApplication(application) });

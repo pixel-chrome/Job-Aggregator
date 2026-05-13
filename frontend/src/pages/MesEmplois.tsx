@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageShell from '../components/PageShell';
-import { loadSavedOffers, removeSavedOffer, type SavedOffer } from '../utils/savedOffers';
+import {
+  loadSavedOffers,
+  removeSavedOffer,
+  loadSavedOffersAsync,
+  deleteSavedOfferAsync,
+  type SavedOffer,
+} from '../utils/savedOffers';
+import { useAuth } from '../context/useAuth';
 import { listApplications, type ApplicationRecord } from '../utils/applications';
 import {
   addArchive,
@@ -75,6 +82,7 @@ const tabs: Tab[] = [
 function MesEmplois() {
   const [activeTab, setActiveTab] = useState(tabs[0]);
   const [savedOffers, setSavedOffers] = useState<SavedOffer[]>([]);
+  const auth = useAuth();
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [interviews, setInterviews] = useState<InterviewRecord[]>([]);
   const [archives, setArchives] = useState<ArchiveRecord[]>([]);
@@ -89,10 +97,17 @@ function MesEmplois() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const refresh = () => setSavedOffers(loadSavedOffers());
+    const refresh = async () => {
+      if (auth?.isAuthenticated) {
+        const items = await loadSavedOffersAsync();
+        setSavedOffers(items);
+      } else {
+        setSavedOffers(loadSavedOffers());
+      }
+    };
     refresh();
-    window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
+    window.addEventListener('storage', () => refresh());
+    return () => window.removeEventListener('storage', () => refresh());
   }, []);
 
   useEffect(() => {
@@ -236,19 +251,19 @@ function MesEmplois() {
                         {item.company} · {item.location}
                       </p>
                     </div>
-                    {item.applicant ? (
+                    {(item as any).applicant ? (
                       <p className="text-sm text-white/60">
-                        Candidat: <span className="font-semibold text-white">{item.applicant}</span>
+                        Candidat: <span className="font-semibold text-white">{(item as any).applicant}</span>
                       </p>
                     ) : null}
-                    {item.place ? (
-                      <p className="text-sm text-white/55">Lieu / lien: {item.place}</p>
+                    {(item as any).place ? (
+                      <p className="text-sm text-white/55">Lieu / lien: {(item as any).place}</p>
                     ) : null}
-                    {item.cvUrl || item.linkedinUrl ? (
+                    {(item as any).cvUrl || (item as any).linkedinUrl ? (
                       <div className="flex flex-wrap gap-2">
-                        {item.cvUrl ? (
+                        {(item as any).cvUrl ? (
                           <a
-                            href={item.cvUrl}
+                            href={(item as any).cvUrl}
                             target="_blank"
                             rel="noreferrer"
                             className="rounded-full border border-[#58A6FF]/40 bg-[#111827] px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#58A6FF] transition hover:border-[#58A6FF]/80 hover:text-white"
@@ -257,9 +272,9 @@ function MesEmplois() {
                             CV
                           </a>
                         ) : null}
-                        {item.linkedinUrl ? (
+                        {(item as any).linkedinUrl ? (
                           <a
-                            href={item.linkedinUrl}
+                            href={(item as any).linkedinUrl}
                             target="_blank"
                             rel="noreferrer"
                             className="rounded-full border border-white/10 bg-[#1a1c22] px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white"
@@ -324,7 +339,15 @@ function MesEmplois() {
                             type="button"
                             onClick={(event) => {
                               event.stopPropagation();
-                              setSavedOffers(removeSavedOffer(item.id));
+                              (async () => {
+                                if (auth?.isAuthenticated) {
+                                  await deleteSavedOfferAsync(item.id as string);
+                                  const items = await loadSavedOffersAsync();
+                                  setSavedOffers(items);
+                                } else {
+                                  setSavedOffers(removeSavedOffer(item.id as string));
+                                }
+                              })();
                             }}
                             className="rounded-full border border-red-400/40 bg-transparent px-3 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-red-200 transition hover:border-red-300 hover:text-red-100"
                           >

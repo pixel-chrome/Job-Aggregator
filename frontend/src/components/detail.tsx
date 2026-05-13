@@ -1,8 +1,14 @@
 import { Bookmark, Briefcase, Building2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAuth } from "../context/useAuth";
 import { useDetail } from "../hook/useDetail";
 import { createApplication, listApplications } from "../utils/applications";
-import { isOfferSaved, toggleSavedOffer } from "../utils/savedOffers";
+import {
+  isOfferSaved,
+  toggleSavedOffer,
+  createSavedOfferAsync,
+  deleteSavedOfferAsync,
+} from "../utils/savedOffers";
 
 type DetailProps = {
   selectedOfferId: string | null;
@@ -58,6 +64,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const auth = useAuth();
   const skillMatchPercent = detail
     ? Math.min((detail.skills?.length ?? 0) * 12, 100)
     : 0;
@@ -70,7 +77,24 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
 
   useEffect(() => {
     if (!detail?.id) return;
-    setIsSaved(isOfferSaved(detail.id));
+    // Prefer server-backed saved state if authenticated; otherwise fallback to localStorage
+    try {
+      const token = localStorage.getItem("token");
+      if (token) {
+        // optimistic: check local state first then trust server when available
+        setIsSaved(isOfferSaved(detail.id));
+        // attempt to verify by trying to load async (lightweight):
+        // we won't await here to avoid blocking render
+        import("../utils/savedOffers").then((m) => m.loadSavedOffersAsync()).then((items) => {
+          const exists = items.some((item) => item.id === detail.id);
+          setIsSaved(exists);
+        }).catch(() => {});
+      } else {
+        setIsSaved(isOfferSaved(detail.id));
+      }
+    } catch {
+      setIsSaved(isOfferSaved(detail.id));
+    }
   }, [detail?.id]);
 
   useEffect(() => {
@@ -185,14 +209,41 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
                 type="button"
                 onClick={() => {
                   if (!detail) return;
-                  const { saved } = toggleSavedOffer({
-                    id: detail.id,
-                    title: detail.title,
-                    company: detail.company_name,
-                    location: detail.location,
-                    savedAt: new Date().toISOString(),
-                  });
-                  setIsSaved(saved);
+                  const exists = isOfferSaved(detail.id);
+                  // if authenticated, call server endpoints
+                  try {
+                    const token = localStorage.getItem("token");
+                    if (token) {
+                      (async () => {
+                        if (exists) {
+                          await deleteSavedOfferAsync(detail.id);
+                          setIsSaved(false);
+                        } else {
+                          await createSavedOfferAsync(detail.id);
+                          setIsSaved(true);
+                        }
+                      })();
+                    } else {
+                      const { saved } = toggleSavedOffer({
+                        id: detail.id,
+                        title: detail.title,
+                        company: detail.company_name,
+                        location: detail.location,
+                        savedAt: new Date().toISOString(),
+                      });
+                      setIsSaved(saved);
+                    }
+                  } catch (err) {
+                    // fallback to local
+                    const { saved } = toggleSavedOffer({
+                      id: detail.id,
+                      title: detail.title,
+                      company: detail.company_name,
+                      location: detail.location,
+                      savedAt: new Date().toISOString(),
+                    });
+                    setIsSaved(saved);
+                  }
                 }}
                 className={`gold-particle-hover flex items-center gap-2 rounded-full border px-3 py-2 text-sm transition ${
                   isSaved
@@ -205,10 +256,15 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
               <button
                 type="button"
                 onClick={() => {
-                  setSubmitError(null);
-                  setSubmitSuccess(false);
-                  setIsApplyOpen(true);
-                }}
+                    setSubmitError(null);
+                    setSubmitSuccess(false);
+                    // Prevent non-authenticated users from opening the apply form
+                    if (!auth?.isAuthenticated) {
+                      setSubmitError("Vous devez être connecté pour postuler.");
+                      return;
+                    }
+                    setIsApplyOpen(true);
+                  }}
                 disabled={hasApplied}
                 className={`rounded-full px-3 py-2 text-sm font-semibold transition ${
                   hasApplied

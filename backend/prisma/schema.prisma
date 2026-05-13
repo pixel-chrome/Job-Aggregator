@@ -29,9 +29,10 @@ model User {
   locked_until   DateTime?
   avatar_url     String?
   banner_url     String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
   saved_offers   SavedOffer[]
+  applications   Application[]
 
   @@map("users")
 }
@@ -93,10 +94,13 @@ model Application {
   cv_url       String   @db.VarChar(512)
   linkedin_url String?  @db.VarChar(512)
   created_at   DateTime @default(now())
+  user_id      Int?     @db.UnsignedInt
 
   offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
+  user  User?  @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([offer_id])
+  @@index([user_id])
   @@unique([offer_id, cv_url, first_name, last_name])
   @@map("applications")
 }
