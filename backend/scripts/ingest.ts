@@ -16,9 +16,25 @@ const run = async () => {
         if (Number.isFinite(size)) params.size = size;
     }
 
-    const result = await getJobs(params);
-    const count = Array.isArray(result?.values) ? result.values.length : 0;
-    console.log("fetched", count);
+    let page = 0;
+    const size = Number(process.env.INGEST_SIZE ?? 100);
+
+    let total = 0;
+
+    while (true) {
+        const payload = await getJobs({ page, size });
+        const values = Array.isArray(payload?.values) ? payload.values : [];
+        total += values.length;
+
+        console.log(`page=${page} size=${size} fetched=${values.length} total=${total}`);
+
+        if (values.length === 0) break;
+        if (values.length < size) break;
+        page += 1;
+    }
+
+    console.log("===== Done ! =====");
+    console.log(`total: ${total}`);
 };
 
 run()
