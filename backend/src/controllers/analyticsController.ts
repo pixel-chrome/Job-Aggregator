@@ -10,16 +10,16 @@ export const listUsers = async (req: Request, res: Response) => {
         username: true,
         role: true,
         is_active: true,
-        createdAt: true,
-        updatedAt: true,
+          created_at: true,
+          updated_at: true,
       },
-      orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
     });
 
     const normalizedUsers = users.map((user) => ({
       ...user,
-      created_at: user.createdAt,
-      updated_at: user.updatedAt,
+        created_at: user.created_at,
+        updated_at: user.updated_at,
     }));
 
     return res.status(200).json(normalizedUsers);
