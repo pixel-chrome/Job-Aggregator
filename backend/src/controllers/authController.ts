@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import * as AuthService from "../services/authService.js";
+import type { AuthenticatedRequest } from "../middlewares/authMiddlewares.js";
 
 export const login = async (req: Request, res: Response) => {
     try {
@@ -28,5 +29,50 @@ export const register = async (req: Request, res: Response) => {
         return res.status(201).json(result);
     } catch (error) {
         return res.status(400).json({ message: error instanceof Error ? error.message : "Registration failed" });
+    }
+};
+
+export const me = async (req: Request, res: Response) => {
+    try {
+        const authRequest = req as AuthenticatedRequest;
+        const userId = authRequest.auth?.userId;
+
+        if (typeof userId !== 'number') {
+            return res.status(401).json({ message: 'Token invalide' });
+        }
+
+        const user = await AuthService.getCurrentUser(userId);
+
+        if (!user) {
+            return res.status(404).json({ message: 'Utilisateur introuvable' });
+        }
+
+        return res.status(200).json(user);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Impossible de charger le profil';
+        return res.status(500).json({ message });
+    }
+};
+
+export const updateProfileMedia = async (req: Request, res: Response) => {
+    try {
+        const authRequest = req as AuthenticatedRequest;
+        const userId = authRequest.auth?.userId;
+
+        if (typeof userId !== 'number') {
+            return res.status(401).json({ message: 'Token invalide' });
+        }
+
+        const { avatar_url, banner_url } = req.body as {
+            avatar_url?: string | null;
+            banner_url?: string | null;
+        };
+
+        const user = await AuthService.updateProfileMedia(userId, { avatar_url, banner_url });
+
+        return res.status(200).json(user);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Mise à jour impossible';
+        return res.status(400).json({ message });
     }
 };
