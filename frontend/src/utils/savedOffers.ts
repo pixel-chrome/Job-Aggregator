@@ -80,8 +80,8 @@ export const loadSavedOffersAsync = async (): Promise<SavedOffer[]> => {
     return json.data.map((row: any) => ({
       id: row.offer_id,
       title: row.offer?.title ?? row.offer_id,
-      company: row.offer?.company_name ?? "",
-      location: row.offer?.location ?? "",
+      company: row.offer?.small_company?.company_name ?? "",
+      location: row.offer?.formatted_places?.[0]?.place ?? "",
       savedAt: row.saved_at,
     }));
   } catch (err) {

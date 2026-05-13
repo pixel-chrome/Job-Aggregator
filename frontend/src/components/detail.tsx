@@ -209,18 +209,17 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
                 type="button"
                 onClick={() => {
                   if (!detail) return;
-                  const exists = isOfferSaved(detail.id);
                   // if authenticated, call server endpoints
                   try {
                     const token = localStorage.getItem("token");
                     if (token) {
                       (async () => {
-                        if (exists) {
-                          await deleteSavedOfferAsync(detail.id);
-                          setIsSaved(false);
+                        if (isSaved) {
+                          const ok = await deleteSavedOfferAsync(detail.id);
+                          if (ok) setIsSaved(false);
                         } else {
-                          await createSavedOfferAsync(detail.id);
-                          setIsSaved(true);
+                          const ok = await createSavedOfferAsync(detail.id);
+                          if (ok) setIsSaved(true);
                         }
                       })();
                     } else {
