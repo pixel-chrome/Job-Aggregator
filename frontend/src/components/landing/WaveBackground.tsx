@@ -30,7 +30,6 @@ export const WaveBackground = () => {
         {Array.from({ length: 35 }, (_, i) => {
           const yBase = 30 + i * 18;
           const amplitude = 40 + (i % 3) * 20;
-          const freq = 1 + (i % 2) * 0.5;
           return (
             <path
               key={`main-${i}`}

@@ -23,7 +23,7 @@ export const listUsers = async (req: Request, res: Response) => {
     }));
 
     return res.status(200).json(normalizedUsers);
-  } catch (error) {
+  } catch {
     return res.status(500).json({ message: 'Erreur lors de la récupération des utilisateurs' });
   }
 };
@@ -41,7 +41,7 @@ export const getStats = async (req: Request, res: Response) => {
       offers: offerCount,
       activeUsers,
     });
-  } catch (error) {
+  } catch {
     return res.status(500).json({ message: 'Erreur lors de la récupération des statistiques' });
   }
 };

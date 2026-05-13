@@ -2,7 +2,11 @@ import dotenv from 'dotenv';
 import express from 'express';
 import authRoutes from './routes/authRoutes.js';
 import moderationRoutes from './routes/moderationRoutes.js';
+import offerRoutes from './routes/offerRoutes.js';
+import detailRoutes from './routes/detailRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
+import applicationRoutes from './routes/applicationRoutes.js';
+import savedOfferRoutes from './routes/savedOfferRoutes.js';
 import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,8 +34,12 @@ app.use(express.json({ limit: '5mb' }));
 
 // Route mount points
 app.use('/api/auth', authRoutes);
+app.use('/api/offers', offerRoutes);
+app.use('/api/details', detailRoutes);
 app.use('/api/moderation', moderationRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/applications', applicationRoutes);
+app.use('/api/saved-offers', savedOfferRoutes);
 
 const PORT = process.env.PORT || 3000;
 

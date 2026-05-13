@@ -31,14 +31,18 @@ export function GridBackground() {
     }
 
     function resize() {
+      const c = canvasRef.current;
+      if (!c) return;
+      const ct = c.getContext('2d');
+      if (!ct) return;
       width = window.innerWidth;
       height = window.innerHeight;
       maxX = width * 0.55;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      canvas.style.width = width + 'px';
-      canvas.style.height = height + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.width = Math.round(width * dpr);
+      c.height = Math.round(height * dpr);
+      c.style.width = width + 'px';
+      c.style.height = height + 'px';
+      ct.setTransform(dpr, 0, 0, dpr, 0, 0);
       buildParticles();
     }
 
@@ -47,9 +51,13 @@ export function GridBackground() {
 
     function step(now: number) {
       if (stopped) return;
+      const c = canvasRef.current;
+      if (!c) return;
+      const ct = c.getContext('2d');
+      if (!ct) return;
       const t = now * 0.0006;
 
-      ctx.clearRect(0, 0, width, height);
+      ct.clearRect(0, 0, width, height);
 
       for (const p of particles) {
         p.x += p.speed;
@@ -60,12 +68,12 @@ export function GridBackground() {
         const wave = Math.sin((p.x / maxX) * Math.PI * 2 + t + p.phase) * 40;
         const y = p.baseY + wave + Math.sin(t * 0.8 + p.phase) * 6;
 
-        ctx.beginPath();
-        ctx.fillStyle = `rgba(201,168,76,${p.alpha})`;
-        ctx.shadowColor = 'rgba(201,168,76,0.6)';
-        ctx.shadowBlur = 8;
-        ctx.arc(p.x, y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        ct.beginPath();
+        ct.fillStyle = `rgba(201,168,76,${p.alpha})`;
+        ct.shadowColor = 'rgba(201,168,76,0.6)';
+        ct.shadowBlur = 8;
+        ct.arc(p.x, y, p.size, 0, Math.PI * 2);
+        ct.fill();
       }
 
       requestAnimationFrame(step);
