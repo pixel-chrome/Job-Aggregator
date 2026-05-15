@@ -1,3 +1,4 @@
+# Information sur les tables de la db
 ## Base de donnees: role de chaque table
 
 - `users`: gere les comptes (inscription/connexion), les roles `user/admin` et l'etat du compte. Les colonnes `login_attempts` et `locked_until` servent a la mitigation brute-force demandee.
@@ -13,3 +14,17 @@
 - `ingestion_logs`: traces des imports (source, volume, erreurs, duree) pour le suivi operationnel, le debug, et la justification des choix data/CI.
 
 By ```Les MaxiBossTropForts```
+
+## Voir la DB Prisma
+- Dans backend/ executer:
+```DATABASE_URL="mysql://filsdapuh:motdepasse_supersecret@localhost:3306/db_jobaggregator" npx prisma studio```
+
+
+# Lancer le site
+- A la racine du projet executer:
+```docker compose up --build```
+- Attendre de voir:
+```
+===== Done ! =====
+ingest-1    | total: xxxx
+```

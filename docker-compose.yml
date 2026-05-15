@@ -3,7 +3,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    command: ["sh", "-c", "npx prisma generate --schema prisma/schema.prisma && npx tsx scripts/ingest.ts"]
+    command: ["sh", "-c", "npx prisma generate --schema prisma/schema.prisma && while true; do npx tsx scripts/ingest.ts; sleep ${INGEST_INTERVAL_SECONDS:-600}; done"]
     depends_on:
       database:
         condition: service_healthy
@@ -13,6 +13,7 @@ services:
       - API_DELAY=${API_DELAY}
       - INGEST_PAGE=${INGEST_PAGE}
       - INGEST_SIZE=${INGEST_SIZE}
+      - INGEST_INTERVAL_SECONDS=${INGEST_INTERVAL_SECONDS}
     volumes:
       - ./backend:/app
       - /app/node_modules
