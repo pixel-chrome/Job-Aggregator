@@ -17,6 +17,7 @@ const publicUserSelect = {
     username: true,
     role: true,
     is_active: true,
+    professional_status: true,
     avatar_url: true,
     banner_url: true,
     createdAt: true,
@@ -130,6 +131,7 @@ export const updateProfileMedia = async (userId: number, mediaPatch: ProfileMedi
 type ProfilePatch = {
     username?: string;
     email?: string;
+    professional_status?: string;
 };
 
 const validateEmail = (email: string): string => {
@@ -156,6 +158,17 @@ const validateUsername = (username: string): string => {
     
     if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
         throw new Error('Le nom d\'utilisateur ne peut contenir que des lettres, chiffres, tirets et underscores');
+    }
+    
+    return trimmed;
+};
+
+const validateProfessionalStatus = (status: string): string => {
+    const validStatuses = ['looking_for_work', 'employed'];
+    const trimmed = status.trim().toLowerCase();
+    
+    if (!validStatuses.includes(trimmed)) {
+        throw new Error('Statut professionnel invalide');
     }
     
     return trimmed;
@@ -192,6 +205,11 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
         }
         
         data.email = validatedEmail;
+    }
+
+    if (profilePatch.professional_status !== undefined) {
+        const validatedStatus = validateProfessionalStatus(profilePatch.professional_status);
+        data.professional_status = validatedStatus;
     }
     
     if (Object.keys(data).length === 0) {

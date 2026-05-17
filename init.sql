@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     username      VARCHAR(100) NOT NULL,
     role          ENUM('user', 'admin') NOT NULL DEFAULT 'user',
     is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
+    professional_status ENUM('looking_for_work', 'employed') NOT NULL DEFAULT 'looking_for_work',
 
     login_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
     locked_until   DATETIME     NULL DEFAULT NULL,
@@ -18,6 +19,34 @@ CREATE TABLE IF NOT EXISTS users (
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email),
     UNIQUE KEY uq_users_username (username)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS skills (
+    id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name        VARCHAR(100) NOT NULL,
+    type        ENUM('hardskill', 'softskill') NOT NULL,
+    
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_skills_name (name),
+    KEY idx_skills_type (type)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_skills (
+    id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id   INT UNSIGNED NOT NULL,
+    skill_id  INT UNSIGNED NOT NULL,
+    created_at DATETIME    DEFAULT CURRENT_TIMESTAMP,
+    
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_skills_user_skill (user_id, skill_id),
+    KEY idx_user_skills_user (user_id),
+    KEY idx_user_skills_skill (skill_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;

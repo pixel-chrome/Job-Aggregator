@@ -86,12 +86,13 @@ export const updateProfile = async (req: Request, res: Response) => {
             return res.status(401).json({ message: 'Token invalide' });
         }
 
-        const { username, email } = req.body as {
+        const { username, email, professional_status } = req.body as {
             username?: string;
             email?: string;
+            professional_status?: string;
         };
 
-        const user = await AuthService.updateProfile(userId, { username, email });
+        const user = await AuthService.updateProfile(userId, { username, email, professional_status });
 
         return res.status(200).json(user);
     } catch (error) {
