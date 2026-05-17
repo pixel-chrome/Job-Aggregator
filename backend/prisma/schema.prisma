@@ -40,8 +40,8 @@ model User {
   locked_until   DateTime?
   avatar_url     String?
   banner_url     String?
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
+  created_at     DateTime     @default(now())
+  updated_at     DateTime     @updatedAt
   saved_offers   SavedOffer[]
   applications   Application[]
   user_skills    UserSkill[]  @relation("user_skills")
@@ -92,7 +92,6 @@ model Offer {
   formatted_places     OfferFormattedPlace[]
 
   @@unique([external_id, source])
-  @@map("offers")
 }
 
 model Application {
@@ -114,7 +113,6 @@ model Application {
   @@index([offer_id])
   @@index([user_id])
   @@unique([offer_id, cv_url, first_name, last_name])
-  @@map("applications")
 }
 
 model Skill {
@@ -163,8 +161,6 @@ model OfferDetails {
   places                     Json?
 
   offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
-
-  @@map("offer_details")
 }
 
 model OfferSmallCompany {
@@ -180,8 +176,6 @@ model OfferSmallCompany {
   fallback_gallery_url  String?  @db.VarChar(512)
 
   offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
-
-  @@map("offer_small_company")
 }
 
 model OfferSmallCompanySector {
@@ -192,7 +186,6 @@ model OfferSmallCompanySector {
   offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, sector])
-  @@map("offer_small_company_sectors")
 }
 
 model OfferProfession {
@@ -202,8 +195,6 @@ model OfferProfession {
   lang_content    Json?
 
   offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
-
-  @@map("offer_profession")
 }
 
 model OfferGeoloc {
@@ -216,7 +207,6 @@ model OfferGeoloc {
   offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, position])
-  @@map("offer_geoloc")
 }
 
 model OfferFormattedPlace {
@@ -228,7 +218,6 @@ model OfferFormattedPlace {
   offer Offer @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, position])
-  @@map("offer_formatted_places")
 }
 
 model OfferContractType {
@@ -238,7 +227,6 @@ model OfferContractType {
   offer         Offer  @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, contract_type])
-  @@map("offer_contract_types")
 }
 
 model OfferSkill {
@@ -249,7 +237,6 @@ model OfferSkill {
   offer       Offer   @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, skill_name])
-  @@map("offer_skills")
 }
 
 model OfferApplicationStat {
@@ -263,8 +250,6 @@ model OfferApplicationStat {
   created_at                   DateTime @default(now())
   updated_at                   DateTime @updatedAt
   offer                        Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
-
-  @@map("offer_application_stats")
 }
 
 model OfferAnalytic {
@@ -282,8 +267,6 @@ model OfferAnalytic {
   created_at          DateTime @default(now())
   updated_at          DateTime @updatedAt
   offer               Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
-
-  @@map("offer_analytics")
 }
 
 model SavedOffer {
@@ -295,7 +278,6 @@ model SavedOffer {
   offer    Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, offer_id])
-  @@map("saved_offers")
 }
 
 model OfferTag {
@@ -305,7 +287,6 @@ model OfferTag {
   offer    Offer  @relation(fields: [offer_id], references: [id], onDelete: Cascade)
 
   @@unique([offer_id, tag])
-  @@map("offer_tags")
 }
 
 model OfferAiData {
@@ -317,8 +298,6 @@ model OfferAiData {
   summary         String?  @db.Text
   processed_at    DateTime @default(now())
   offer           Offer    @relation(fields: [offer_id], references: [id], onDelete: Cascade)
-
-  @@map("offer_ai_data")
 }
 
 model IngestionLog {
@@ -332,6 +311,4 @@ model IngestionLog {
   errors          String?          @db.Text
   started_at      DateTime         @default(now())
   ended_at        DateTime?
-
-  @@map("ingestion_logs")
 }

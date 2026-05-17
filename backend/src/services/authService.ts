@@ -20,8 +20,8 @@ const publicUserSelect = {
     professional_status: true,
     avatar_url: true,
     banner_url: true,
-    createdAt: true,
-    updatedAt: true,
+    created_at: true,
+    updated_at: true,
 } as const;
 
 const normalizeImageDataUrl = (value: string, fieldName: string) => {

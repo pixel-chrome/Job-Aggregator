@@ -22,7 +22,7 @@ function Sidebar() {
   });
 
   return (
-    <aside className="group fixed left-0 top-0 z-20 flex h-screen w-[88px] flex-col items-center gap-6 border-r border-white/5 bg-[#0b0c0f]/90 px-4 py-6 text-white transition-all duration-300 ease-out hover:w-56">
+    <aside className="group fixed left-0 top-0 z-50 flex h-screen w-[88px] flex-col items-center gap-6 border-r border-white/5 bg-[#0b0c0f]/95 px-4 py-6 text-white transition-all duration-300 ease-out hover:w-56">
       <div className="w-full text-center text-lg font-semibold tracking-tight text-white/90 transition-all duration-300 group-hover:text-left">indeed</div>
 
       <div className="flex flex-1 flex-col items-center gap-4 w-full">
