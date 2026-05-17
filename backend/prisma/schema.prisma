@@ -45,8 +45,26 @@ model User {
   saved_offers   SavedOffer[]
   applications   Application[]
   user_skills    UserSkill[]  @relation("user_skills")
+  experiences    Experience[]
 
   @@map("users")
+}
+
+model Experience {
+  id          Int      @id @default(autoincrement()) @db.UnsignedInt
+  user_id     Int      @db.UnsignedInt
+  company     String   @db.VarChar(255)
+  title       String   @db.VarChar(255)
+  start_date  DateTime @db.Date
+  end_date    DateTime? @db.Date
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("experiences")
 }
 
 model Offer {

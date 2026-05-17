@@ -40,6 +40,14 @@ type UserSkill = {
 
 type MediaField = 'avatar_url' | 'banner_url';
 
+type Experience = {
+  id: string;
+  company: string;
+  title: string;
+  startDate: string; // ISO yyyy-mm-dd
+  endDate?: string | null; // ISO or null
+  description?: string;
+};
 type CropState = {
   field: MediaField;
   sourceUrl: string;
@@ -158,6 +166,9 @@ function Profil() {
   const [editFormData, setEditFormData] = useState({ username: '', email: '', professional_status: '' });
   const [editErrors, setEditErrors] = useState<{ username?: string; email?: string }>({});
   const [editSaving, setEditSaving] = useState(false);
+  const [experiences, setExperiences] = useState<Experience[]>([]);
+  const [experiencesModalOpen, setExperiencesModalOpen] = useState(false);
+  const [experienceForm, setExperienceForm] = useState<Experience | null>(null);
   
   // Skills management
   const [skillsModalOpen, setSkillsModalOpen] = useState(false);
@@ -204,6 +215,18 @@ function Profil() {
         } catch {
           console.warn('Impossible de charger les compétences');
         }
+
+        try {
+          const experiencesRes = await fetch(`${API_URL}/api/experiences/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (experiencesRes.ok) {
+            const experiencesList = await experiencesRes.json();
+            setExperiences(experiencesList);
+          }
+        } catch {
+          console.warn('Impossible de charger les expériences');
+        }
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'Impossible de charger le profil');
       } finally {
@@ -237,6 +260,64 @@ function Profil() {
     }
   };
 
+  const formatDate = (iso?: string | null) => {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    } catch {
+      return iso;
+    }
+  };
+
+  const formatDateForInput = (iso?: string | null) => {
+    const formatted = formatDate(iso);
+    return formatted === iso ? '' : formatted;
+  };
+
+  const formatFrenchDateTyping = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+
+    const day = digits.slice(0, 2);
+    const month = digits.slice(2, 4);
+    const year = digits.slice(4, 8);
+
+    const normalizedDay = day.length === 2 ? String(Math.min(Number(day), 31)).padStart(2, '0') : day;
+    const normalizedMonth = month.length === 2 ? String(Math.min(Number(month), 12)).padStart(2, '0') : month;
+
+    if (digits.length <= 2) {
+      return normalizedDay;
+    }
+
+    if (digits.length <= 4) {
+      return `${normalizedDay}/${normalizedMonth}`;
+    }
+
+    return `${normalizedDay}/${normalizedMonth}/${year}`;
+  };
+
+  const parseFrenchDateInput = (value: string) => {
+    const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return null;
+
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      return null;
+    }
+
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  };
+
+
   const profileStatusLabel = loading
     ? 'Chargement...'
     : profile
@@ -254,6 +335,16 @@ function Profil() {
   useEffect(() => {
     cropImageRef.current = null;
   }, [cropState?.sourceUrl]);
+
+  const openExperiencesModal = () => {
+    setExperienceForm(null);
+    setExperiencesModalOpen(true);
+  };
+
+  const closeExperiencesModal = () => {
+    setExperienceForm(null);
+    setExperiencesModalOpen(false);
+  };
 
   const handleSkillsModalPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const target = event.target;
@@ -465,6 +556,94 @@ function Profil() {
     );
 
     setActiveSkillInfoId((current) => (current === skillId ? null : current));
+  };
+
+  // Experiences handlers (persisted in database)
+  const handleSaveExperience = async (form: Experience) => {
+    const id = form.id || String(Date.now());
+    const startDate = parseFrenchDateInput(form.startDate);
+    const endDate = form.endDate ? parseFrenchDateInput(form.endDate) : null;
+
+    if (!startDate) {
+      setMessage('La date de début doit être au format jj/mm/aaaa.');
+      return;
+    }
+
+    if (form.endDate && !endDate) {
+      setMessage('La date de fin doit être au format jj/mm/aaaa.');
+      return;
+    }
+
+    const isEditing = experiences.some((existing) => existing.id === id);
+    const endpoint = isEditing ? `${API_URL}/api/experiences/${id}` : `${API_URL}/api/experiences/me`;
+    const method = isEditing ? 'PATCH' : 'POST';
+
+    setMessage(null);
+    setExperiencesModalOpen(false);
+
+    try {
+      const response = await fetch(endpoint, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          company: form.company,
+          title: form.title,
+          startDate,
+          endDate,
+          description: form.description ?? '',
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Mise à jour impossible');
+      }
+
+      setExperiences((prev) => {
+        const next = isEditing ? prev.map((item) => (item.id === id ? data : item)) : [data, ...prev];
+        return next;
+      });
+      setExperienceForm(null);
+    } catch (error) {
+      setExperiencesModalOpen(true);
+      setMessage(error instanceof Error ? error.message : 'Mise à jour impossible');
+    }
+  };
+
+  const handleEditExperience = (id: string) => {
+    const ex = experiences.find((x) => x.id === id);
+    if (ex) {
+      setExperienceForm({
+        ...ex,
+        startDate: formatDateForInput(ex.startDate),
+        endDate: ex.endDate ? formatDateForInput(ex.endDate) : null,
+      });
+      setExperiencesModalOpen(true);
+    }
+  };
+
+  const handleDeleteExperience = (id: string) => {
+    void (async () => {
+      try {
+        setMessage(null);
+        const response = await fetch(`${API_URL}/api/experiences/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!response.ok && response.status !== 204) {
+          const data = await response.json().catch(() => null);
+          throw new Error(data?.message || 'Impossible de supprimer l’expérience');
+        }
+
+        setExperiences((prev) => prev.filter((x) => x.id !== id));
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : 'Impossible de supprimer l’expérience');
+      }
+    })();
   };
 
   const getFilteredSkills = (): Skill[] => {
@@ -726,16 +905,25 @@ function Profil() {
               <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Expériences</p>
               <h3 className="mt-2 text-lg font-semibold text-white">Parcours récent</h3>
               <div className="mt-3 space-y-3 text-sm text-white/60">
-                <div className="flex items-center justify-between">
-                  <span>Senior React Engineer · NovaTech</span>
-                  <span className="text-white/40">2023 — Aujourd’hui</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Lead Node.js Developer · Orion Labs</span>
-                  <span className="text-white/40">2021 — 2023</span>
-                </div>
+                {experiences.length > 0 ? (
+                  experiences.map((ex) => (
+                    <div key={ex.id} className="flex items-center justify-between">
+                      <div>
+                        <div className="font-semibold text-white">{ex.title} · {ex.company}</div>
+                        <div className="text-xs text-white/50">{formatDate(ex.startDate)}{ex.endDate ? ` — ${formatDate(ex.endDate)}` : ' — Aujourd’hui'}</div>
+                        {ex.description ? <div className="mt-1 text-sm text-white/60">{ex.description}</div> : null}
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                        <button onClick={() => handleEditExperience(ex.id)} className="text-sm text-white/70 hover:underline">Modifier</button>
+                        <button onClick={() => handleDeleteExperience(ex.id)} className="text-sm text-white/50 hover:underline">Supprimer</button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-sm text-white/50">Aucune expérience ajoutée</div>
+                )}
               </div>
-              <button className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
+              <button onClick={openExperiencesModal} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
                 Gérer les expériences
               </button>
             </div>
@@ -882,6 +1070,73 @@ function Profil() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      ) : null}
+      {experiencesModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm">
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111217] shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Expérience</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">Ajouter / Modifier une expérience</h3>
+              </div>
+              <button type="button" onClick={closeExperiencesModal} className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Fermer</button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (experienceForm) {
+                  void handleSaveExperience(experienceForm);
+                }
+              }}
+              className="space-y-4 px-6 py-6 max-h-[60vh] overflow-y-auto"
+            >
+              <div>
+                <label className="block text-sm font-semibold text-white/70">Intitulé du poste</label>
+                <input value={experienceForm?.title ?? ''} onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), title: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-white/70">Entreprise</label>
+                <input value={experienceForm?.company ?? ''} onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), company: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-white/70">Date de début</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\\d{2}/\\d{2}/\\d{4}"
+                    placeholder="jj/mm/aaaa"
+                    value={experienceForm?.startDate ?? ''}
+                    onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), startDate: formatFrenchDateTyping(e.target.value) }))}
+                    className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-white/70">Date de fin (optionnel)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\\d{2}/\\d{2}/\\d{4}"
+                    placeholder="jj/mm/aaaa"
+                    value={experienceForm?.endDate ?? ''}
+                    onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), endDate: e.target.value ? formatFrenchDateTyping(e.target.value) : null }))}
+                    className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-white/70">Description</label>
+                <textarea value={experienceForm?.description ?? ''} onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), description: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white h-28" />
+              </div>
+
+              <div className="flex gap-3 border-t border-white/10 px-6 py-4">
+                <button type="button" onClick={closeExperiencesModal} className="flex-1 rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70">Annuler</button>
+                <button type="submit" className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518]">Enregistrer</button>
+              </div>
+            </form>
           </div>
         </div>
       ) : null}

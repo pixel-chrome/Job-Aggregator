@@ -51,6 +51,24 @@ CREATE TABLE IF NOT EXISTS user_skills (
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS experiences (
+    id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id     INT UNSIGNED NOT NULL,
+    company     VARCHAR(255) NOT NULL,
+    title       VARCHAR(255) NOT NULL,
+    start_date  DATE NOT NULL,
+    end_date    DATE NULL,
+    description TEXT NULL,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    KEY idx_experiences_user (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS offers (
     id                              CHAR(36)      NOT NULL DEFAULT (UUID()),
     external_id                     VARCHAR(255)  NOT NULL,
