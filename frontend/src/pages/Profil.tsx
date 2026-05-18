@@ -143,6 +143,7 @@ function Profil() {
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
   const skillsSearchRef = useRef<HTMLDivElement | null>(null);
+  const selectedSkillsRef = useRef<HTMLDivElement | null>(null);
   const cropImageRef = useRef<HTMLImageElement | null>(null);
   const resetFileInputs = () => {
     if (avatarInputRef.current) {
