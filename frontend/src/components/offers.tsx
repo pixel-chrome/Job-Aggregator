@@ -14,14 +14,15 @@ type OffersProps = {
   onHeaderCollapseChange?: (collapsed: boolean) => void;
   params?: OfferQueryParams;
   onFilterChange?: (filterIndex: number) => void;
-  // allow clearing the location (undefined) from FiltersBar
-  onLocationSelect?: (location?: string) => void;
+  // allow clearing locations (undefined) from FiltersBar
+  onLocationSelect?: (locations?: string[]) => void;
+  onContractChange?: (types?: string[]) => void;
   onSalaryChange?: (min?: number | null, max?: number | null) => void;
   onExperienceSelect?: (level?: string) => void;
   onSortChange?: (sort?: string) => void;
 };
 
-function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange, params, onFilterChange, onLocationSelect, onSalaryChange, onExperienceSelect, onSortChange }: OffersProps) {
+function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange, params, onFilterChange, onLocationSelect, onContractChange, onSalaryChange, onExperienceSelect, onSortChange }: OffersProps) {
   const { offers, loading, fetchOffers, hasMore, total } = useOffers(params) as any;
 
   // notify parent about total when first available
@@ -53,7 +54,7 @@ function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDispl
 
   return (
     <section className="flex h-full w-full flex-col gap-5">
-  <FiltersBar onFilterChange={onFilterChange} onLocationSelect={onLocationSelect} onSalaryChange={onSalaryChange} onExperienceSelect={onExperienceSelect} onSortChange={onSortChange} />
+  <FiltersBar onFilterChange={onFilterChange} onLocationSelect={onLocationSelect} onContractChange={onContractChange} onSalaryChange={onSalaryChange} onExperienceSelect={onExperienceSelect} onSortChange={onSortChange} />
   <div ref={listRef} onScroll={handleScroll} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
   {offers.map((offer: any) => (
           <CardOffer
