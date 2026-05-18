@@ -20,10 +20,11 @@ type OffersProps = {
   onSalaryChange?: (min?: number | null, max?: number | null) => void;
   onExperienceSelect?: (level?: string) => void;
   onSortChange?: (sort?: string) => void;
+  onOfferUpdated?: () => void;
 };
 
-function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange, params, onFilterChange, onLocationSelect, onContractChange, onSalaryChange, onExperienceSelect, onSortChange }: OffersProps) {
-  const { offers, loading, fetchOffers, hasMore, total } = useOffers(params) as any;
+function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange, params, onFilterChange, onLocationSelect, onContractChange, onSalaryChange, onExperienceSelect, onSortChange, onOfferUpdated }: OffersProps) {
+  const { offers, loading, fetchOffers, hasMore, total, removeOffer, patchOffer } = useOffers(params) as any;
 
   // notify parent about total when first available
   if (typeof onTotal === 'function' && total !== null) {
@@ -62,6 +63,8 @@ function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDispl
             {...offer}
             isSelected={selectedOfferId === offer.id}
             onSelect={onSelectOffer}
+            onDeleted={removeOffer}
+            onUpdated={(id, patch) => { patchOffer(id, patch); onOfferUpdated?.(); }}
           />
         ))}
         {loading && offers.length > 0 && (

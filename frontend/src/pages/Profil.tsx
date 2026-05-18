@@ -892,25 +892,59 @@ function Profil() {
                 </div>
               </div>
 
-              <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-white/5">
-                <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-[#f6d889] to-[#58A6FF]" />
-              </div>
+              {(() => {
+                const completion = {
+                  photo: Boolean(profile?.avatar_url),
+                  banner: Boolean(profile?.banner_url),
+                  security: Boolean(profile),
+                  access: Boolean(token),
+                  experiences: experiences.length > 0,
+                  skills: userSkills.length > 0,
+                  location: careerPreferences.locations.length > 0,
+                  availability: careerPreferences.contractTypes.length > 0,
+                };
+                const completedCount = Object.values(completion).filter(Boolean).length;
+                const pct = Math.round((completedCount / 8) * 100);
+                const tag = (label: string, done: boolean) => (
+                  <span
+                    key={label}
+                    className={`rounded-full border px-3 py-1 transition-colors ${
+                      done
+                        ? 'border-[#f6d889]/40 bg-[#f6d889]/10 text-[#f6d889]'
+                        : 'border-red-500/40 bg-red-500/10 text-red-400'
+                    }`}
+                  >
+                    {done ? '✓ ' : '✗ '}{label}
+                  </span>
+                );
+                return (
+                  <>
+                    <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-white/5">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#f6d889] to-[#58A6FF] transition-all duration-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-right text-[0.65rem] font-semibold text-white/30">{pct}%</p>
 
-              <div className="mt-4 flex flex-wrap gap-3 text-[0.7rem] text-white/55">
-                <span className="rounded-full border border-white/10 px-3 py-1">Photo synchronisée</span>
-                <span className="rounded-full border border-white/10 px-3 py-1">Bannière synchronisée</span>
-                <span className="rounded-full border border-white/10 px-3 py-1">Validation sécurité</span>
-                <span className="rounded-full border border-white/10 px-3 py-1">Accès instantané</span>
-              </div>
+                    <div className="mt-3 flex flex-wrap gap-3 text-[0.7rem] text-white/55">
+                      {tag('Photo synchronisée', completion.photo)}
+                      {tag('Bannière synchronisée', completion.banner)}
+                      {tag('Validation sécurité', completion.security)}
+                      {tag('Accès instantané', completion.access)}
+                    </div>
 
-              {message ? <p className="mt-4 text-sm text-[#f6d889]">{message}</p> : null}
+                    <div className="mt-4 flex flex-wrap gap-3 text-[0.7rem] text-white/55">
+                      {tag('Expériences', completion.experiences)}
+                      {tag('Compétences', completion.skills)}
+                      {tag('Localisation', completion.location)}
+                      {tag('Disponibilités', completion.availability)}
+                    </div>
 
-              <div className="mt-6 flex flex-wrap gap-3 text-[0.7rem] text-white/55">
-                <span className="rounded-full border border-white/10 px-3 py-1">Expériences</span>
-                <span className="rounded-full border border-white/10 px-3 py-1">Compétences</span>
-                <span className="rounded-full border border-white/10 px-3 py-1">Localisation</span>
-                <span className="rounded-full border border-white/10 px-3 py-1">Disponibilités</span>
-              </div>
+                    {message ? <p className="mt-4 text-sm text-[#f6d889]">{message}</p> : null}
+                  </>
+                );
+              })()}
 
               {role === 'ADMIN' ? (
                 <button

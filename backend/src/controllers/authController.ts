@@ -77,6 +77,29 @@ export const updateProfileMedia = async (req: Request, res: Response) => {
     }
 };
 
+export const changePassword = async (req: Request, res: Response) => {
+    try {
+        const authRequest = req as AuthenticatedRequest;
+        const userId = authRequest.auth?.userId;
+
+        if (typeof userId !== 'number') {
+            return res.status(401).json({ message: 'Token invalide' });
+        }
+
+        const { currentPassword, newPassword } = req.body as { currentPassword?: string; newPassword?: string };
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({ message: 'Mot de passe actuel et nouveau mot de passe requis' });
+        }
+
+        await AuthService.changePassword(userId, currentPassword, newPassword);
+        return res.status(200).json({ message: 'Mot de passe mis à jour' });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Impossible de changer le mot de passe';
+        return res.status(400).json({ message });
+    }
+};
+
 export const updateProfile = async (req: Request, res: Response) => {
     try {
         const authRequest = req as AuthenticatedRequest;

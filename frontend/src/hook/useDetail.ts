@@ -48,7 +48,7 @@ const getApiBaseUrl = () => {
   return "http://localhost:3000";
 };
 
-export const useDetail = (id: string | null) => {
+export const useDetail = (id: string | null, refreshKey = 0) => {
   const [state, setState] = useState<DetailState>({
     detail: null,
     loading: Boolean(id),
@@ -86,7 +86,7 @@ export const useDetail = (id: string | null) => {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, refreshKey]);
 
   if (!id) {
     return { detail: null, loading: false, error: null };

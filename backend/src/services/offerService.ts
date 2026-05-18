@@ -55,7 +55,12 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
     }
 
     if (filters.contractTypes && filters.contractTypes.length) {
-      where.contract_types = { some: { contract_type: { in: filters.contractTypes } } };
+      where.AND = where.AND ?? [];
+      where.AND.push({
+        OR: filters.contractTypes.map((ct: string) => ({
+          contract_types: { some: { contract_type: { contains: ct } } },
+        })),
+      });
     }
     if (salaryMin != null || salaryMax != null) {
       where.details = {};
@@ -137,4 +142,63 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
     nextCursor,
     total,
   };
+};
+
+export const deleteOffer = async (id: string): Promise<void> => {
+  await prisma.offer.delete({ where: { id } });
+};
+
+export const updateOffer = async (id: string, patch: {
+  title?: string;
+  description_preview?: string;
+  company_name?: string;
+  contract_type?: string;
+  place?: string;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  accept_remote?: string;
+}) => {
+  const updates: Promise<unknown>[] = [];
+
+  const offerData: Record<string, unknown> = {};
+  if (patch.title !== undefined) offerData.title = patch.title;
+  if (patch.description_preview !== undefined) offerData.description_preview = patch.description_preview;
+  if (Object.keys(offerData).length > 0) {
+    updates.push(prisma.offer.update({ where: { id }, data: offerData }));
+  }
+
+  if (patch.company_name !== undefined) {
+    updates.push(prisma.offerSmallCompany.updateMany({
+      where: { offer_id: id },
+      data: { company_name: patch.company_name },
+    }));
+  }
+
+  if (patch.contract_type !== undefined) {
+    updates.push(prisma.offerContractType.updateMany({
+      where: { offer_id: id },
+      data: { contract_type: patch.contract_type },
+    }));
+  }
+
+  if (patch.place !== undefined) {
+    updates.push(prisma.offerFormattedPlace.updateMany({
+      where: { offer_id: id, position: 0 },
+      data: { place: patch.place },
+    }));
+  }
+
+  const detailData: Record<string, unknown> = {};
+  if (patch.salary_min !== undefined) detailData.salary_min = patch.salary_min;
+  if (patch.salary_max !== undefined) detailData.salary_max = patch.salary_max;
+  if (patch.accept_remote !== undefined) detailData.accept_remote = patch.accept_remote;
+  if (Object.keys(detailData).length > 0) {
+    updates.push(prisma.offerDetails.upsert({
+      where: { offer_id: id },
+      update: detailData,
+      create: { offer_id: id, ...detailData },
+    }));
+  }
+
+  await Promise.all(updates);
 };
