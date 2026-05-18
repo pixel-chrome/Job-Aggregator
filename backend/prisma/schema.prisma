@@ -47,7 +47,7 @@ model User {
   user_skills    UserSkill[]  @relation("user_skills")
   experiences    Experience[]
 
-  @@map("users")
+  @@map("User")
 }
 
 model Experience {

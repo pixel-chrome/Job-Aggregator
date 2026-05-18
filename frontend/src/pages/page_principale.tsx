@@ -16,14 +16,15 @@ function PagePrincipale() {
   const [displayedCount, setDisplayedCount] = useState<number | null>(null)
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(false)
   const [q, setQ] = useState<string | undefined>(undefined)
-  const [locationFilter, setLocationFilter] = useState<string | undefined>(undefined)
+  const [locationFilter, setLocationFilter] = useState<string[] | undefined>(undefined)
   const [salaryMin, setSalaryMin] = useState<number | null | undefined>(undefined)
   const [salaryMax, setSalaryMax] = useState<number | null | undefined>(undefined)
   const [experience, setExperience] = useState<string | undefined>(undefined)
   const [sort, setSort] = useState<string | undefined>(undefined)
+  const [contractTypes, setContractTypes] = useState<string[] | undefined>(undefined)
 
 
-  const params = useMemo(() => ({ q, location: locationFilter, salaryMin, salaryMax, experience, sort }), [q, locationFilter, salaryMin, salaryMax, experience, sort]);
+  const params = useMemo(() => ({ q, locations: locationFilter, contractTypes, salaryMin, salaryMax, experience, sort }), [q, locationFilter, contractTypes, salaryMin, salaryMax, experience, sort]);
 
   return (
     <div className="relative min-h-screen bg-[#0b0d10] text-white">
@@ -77,7 +78,8 @@ function PagePrincipale() {
                   onFilterChange={(idx) => {
                     console.log('filter clicked', idx)
                   }}
-                  onLocationSelect={(loc) => setLocationFilter(loc)}
+                  onLocationSelect={(locs) => setLocationFilter(locs)}
+                  onContractChange={(types) => setContractTypes(types)}
                   onSalaryChange={(min, max) => {
                     setSalaryMin(min ?? undefined);
                     setSalaryMax(max ?? undefined);

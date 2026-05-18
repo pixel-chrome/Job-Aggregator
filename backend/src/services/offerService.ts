@@ -5,6 +5,8 @@ const prisma = new PrismaClient();
 export type OfferFilters = {
   q?: string;
   location?: string;
+  locations?: string[];
+  contractTypes?: string[];
   salaryMin?: number;
   salaryMax?: number;
   experience?: string;
@@ -34,6 +36,17 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
     }
     if (location) {
       where.formatted_places = { some: { place: { contains: location } } };
+    }
+
+    if (filters.locations && filters.locations.length) {
+      where.AND = where.AND ?? [];
+      where.AND.push({
+        OR: filters.locations.map((l: string) => ({ formatted_places: { some: { place: { contains: l } } } })),
+      });
+    }
+
+    if (filters.contractTypes && filters.contractTypes.length) {
+      where.contract_types = { some: { contract_type: { in: filters.contractTypes } } };
     }
     if (salaryMin != null || salaryMax != null) {
       where.details = {};

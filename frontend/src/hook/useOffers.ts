@@ -9,13 +9,108 @@ export type OfferApiItem = {
   salary_min?: number | null;
   salary_max?: number | null;
   contract_type?: string | null;
+  published_at?: string;
 };
 
 const PAGE_SIZE = 8;
 
+type CareerPreferences = {
+  status?: 'looking_for_work' | 'employed';
+  availability?: 'temps_plein' | 'remote_hybrid' | 'presentiel';
+  locations?: string[];
+};
+
+const CAREER_PREFERENCES_KEY = 'user_career_preferences';
+
+const loadCareerPreferences = (): CareerPreferences | null => {
+  try {
+    const raw = localStorage.getItem(CAREER_PREFERENCES_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const normalizeText = (value: string) => value.toLowerCase();
+
+const scoreOffer = (offer: OfferApiItem, preferences: CareerPreferences | null) => {
+  if (!preferences) return 0;
+
+  const offerLocation = normalizeText(offer.location ?? '');
+  const contract = normalizeText(offer.contract_type ?? '');
+  const title = normalizeText(offer.title ?? '');
+  let score = 0;
+
+  const locations = preferences.locations ?? [];
+  for (const location of locations) {
+    const normalizedLocation = normalizeText(location);
+    if (normalizedLocation && offerLocation.includes(normalizedLocation)) {
+      score += 60;
+    }
+  }
+
+  if (preferences.availability === 'remote_hybrid') {
+    if (offerLocation.includes('remote') || offerLocation.includes('hybrid') || offerLocation.includes('télétravail')) {
+      score += 35;
+    }
+  }
+
+  if (preferences.availability === 'temps_plein') {
+    if (contract.includes('cdi') || contract.includes('cdd') || contract.includes('temps plein')) {
+      score += 20;
+    }
+  }
+
+  if (preferences.availability === 'presentiel') {
+    if (!offerLocation.includes('remote') && !offerLocation.includes('hybrid')) {
+      score += 15;
+    }
+  }
+
+  if (preferences.status === 'employed' && (offerLocation.includes('remote') || title.includes('remote'))) {
+    score += 8;
+  }
+
+  if (preferences.status === 'looking_for_work' && (contract.includes('cdi') || contract.includes('cdd'))) {
+    score += 6;
+  }
+
+  return score;
+};
+
+const sortOffersWithPreferences = (offers: OfferApiItem[], sort?: string) => {
+  const preferences = loadCareerPreferences();
+
+  const sorted = [...offers];
+
+  if (sort === 'Plus ancien' || sort === 'Plus récent') {
+    sorted.sort((a, b) => {
+      const aDate = new Date(a.published_at ?? '').getTime();
+      const bDate = new Date(b.published_at ?? '').getTime();
+      return sort === 'Plus récent' ? bDate - aDate : aDate - bDate;
+    });
+    return sorted;
+  }
+
+  sorted.sort((a, b) => {
+    const scoreDelta = scoreOffer(b, preferences) - scoreOffer(a, preferences);
+    if (scoreDelta !== 0) return scoreDelta;
+
+    const aDate = new Date(a.published_at ?? '').getTime();
+    const bDate = new Date(b.published_at ?? '').getTime();
+    return bDate - aDate;
+  });
+
+  return sorted;
+};
+
 export type OfferQueryParams = {
   q?: string;
   location?: string;
+  locations?: string[];
+  contractTypes?: string[];
+  experience?: string;
+  sort?: string;
   salaryMin?: number | null;
   salaryMax?: number | null;
 };
@@ -32,8 +127,18 @@ export const useOffers = (params?: OfferQueryParams) => {
   const loadingRef = useRef(false);
   const hasMoreRef = useRef(true);
 
-  const fetchOffers = useCallback(async () => {
+  const fetchOffers = useCallback(async (options?: { reset?: boolean }) => {
     if (loadingRef.current || !hasMoreRef.current) return;
+
+    if (options?.reset) {
+      cursorRef.current = null;
+      hasMoreRef.current = true;
+      loadingRef.current = false;
+      setOffers([]);
+      setHasMore(true);
+      setLoading(false);
+      setTotal(null);
+    }
 
     loadingRef.current = true;
     setLoading(true);
@@ -43,7 +148,11 @@ export const useOffers = (params?: OfferQueryParams) => {
       qs.set('limit', String(PAGE_SIZE));
       qs.set('cursor', cursorRef.current ?? '');
       if (params?.q) qs.set('q', params.q);
-      if (params?.location) qs.set('location', params.location);
+      if (params?.locations && params.locations.length) qs.set('locations', params.locations.join(','));
+      else if (params?.location) qs.set('location', params.location);
+      if (params?.contractTypes && params.contractTypes.length) qs.set('contractTypes', params.contractTypes.join(','));
+      if (params?.experience) qs.set('experience', params.experience);
+      if (params?.sort) qs.set('sort', params.sort);
       if (params?.salaryMin != null) qs.set('salaryMin', String(params.salaryMin));
       if (params?.salaryMax != null) qs.set('salaryMax', String(params.salaryMax));
 
@@ -62,14 +171,16 @@ export const useOffers = (params?: OfferQueryParams) => {
       // If we are fetching first page (fresh query), replace the list instead of merging
       // to avoid duplicates and ensure results reflect the query. This replacement
       // happens only after the new results arrive which prevents flicker while typing.
+      const sortedOffers = sortOffersWithPreferences(newOffers, params?.sort);
+
       if (!cursorRef.current) {
-        setOffers(newOffers);
+        setOffers(sortedOffers);
       } else {
         // merge while preventing duplicates (by id)
         setOffers((prev) => {
           const seen = new Set(prev.map((o) => o.id));
           const merged = [...prev];
-          for (const o of newOffers) {
+          for (const o of sortedOffers) {
             if (!seen.has(o.id)) {
               merged.push(o);
               seen.add(o.id);
@@ -91,24 +202,25 @@ export const useOffers = (params?: OfferQueryParams) => {
     }
   }, [params]);
 
-  const reset = useCallback(() => {
-    // reset internal refs and state
-  cursorRef.current = null;
-  hasMoreRef.current = true;
-  loadingRef.current = false;
-  setOffers([]);
-  setHasMore(true);
-  setLoading(false);
-    setTotal(null);
-  }, []);
-
   useEffect(() => {
     // reset when params change
-    reset();
-    fetchOffers();
+    const frame = window.requestAnimationFrame(() => {
+      void fetchOffers({ reset: true });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
   }, [fetchOffers]);
 
-  return { offers, loading, fetchOffers, hasMore, reset, total };
+  useEffect(() => {
+    const handlePreferencesUpdate = () => {
+      void fetchOffers({ reset: true });
+    };
+
+    window.addEventListener('career-preferences-updated', handlePreferencesUpdate);
+    return () => window.removeEventListener('career-preferences-updated', handlePreferencesUpdate);
+  }, [fetchOffers]);
+
+  return { offers, loading, fetchOffers, hasMore, total };
 };
 
 export type UseOffersReturn = ReturnType<typeof useOffers> & { total: number | null };

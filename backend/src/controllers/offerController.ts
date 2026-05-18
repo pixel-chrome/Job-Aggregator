@@ -7,6 +7,8 @@ export const listOffers = async (req: Request, res: Response) => {
     const cursorParam = req.query.cursor as string | undefined;
     const qParam = req.query.q as string | undefined;
     const locationParam = req.query.location as string | undefined;
+    const locationsParam = req.query.locations as string | undefined;
+    const contractTypesParam = req.query.contractTypes as string | undefined;
   const experienceParam = req.query.experience as string | undefined;
   const sortParam = req.query.sort as string | undefined;
     const salaryMinParam = req.query.salaryMin as string | undefined;
@@ -19,6 +21,8 @@ export const listOffers = async (req: Request, res: Response) => {
     const filters = {
       q: qParam,
       location: locationParam,
+      locations: locationsParam ? locationsParam.split(',').map(s => s.trim()).filter(Boolean) : undefined,
+      contractTypes: contractTypesParam ? contractTypesParam.split(',').map(s => s.trim()).filter(Boolean) : undefined,
       experience: experienceParam,
       sort: sortParam,
       salaryMin: salaryMinParam ? Number(salaryMinParam) : undefined,

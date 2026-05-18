@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS user_skills (
     UNIQUE KEY uq_user_skills_user_skill (user_id, skill_id),
     KEY idx_user_skills_user (user_id),
     KEY idx_user_skills_skill (skill_id),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
     FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS experiences (
 
     PRIMARY KEY (id),
     KEY idx_experiences_user (user_id),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS Application (
     UNIQUE KEY uq_applications_offer_cv_name (offer_id, cv_url, first_name, last_name),
     KEY idx_applications_offer (offer_id),
     KEY idx_applications_user (user_id),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE,
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS OfferDetails (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_details_offer (offer_id),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE,
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE,
     CHECK (salary_min IS NULL OR salary_max IS NULL OR salary_min <= salary_max)
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
@@ -174,7 +174,7 @@ CREATE TABLE IF NOT EXISTS OfferSmallCompany (
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_small_company_offer (offer_id),
     KEY idx_offer_small_company_name (company_name),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -186,7 +186,7 @@ CREATE TABLE IF NOT EXISTS OfferSmallCompanySector (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_small_company_sector (offer_id, sector),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -199,7 +199,7 @@ CREATE TABLE IF NOT EXISTS OfferProfession (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_profession_offer (offer_id),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -214,7 +214,7 @@ CREATE TABLE IF NOT EXISTS OfferGeoloc (
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_geoloc_offer_position (offer_id, position),
     KEY idx_offer_geoloc (lat, lng),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -228,7 +228,7 @@ CREATE TABLE IF NOT EXISTS OfferFormattedPlace (
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_formatted_places_offer_position (offer_id, position),
     KEY idx_offer_formatted_places_place (place),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -240,7 +240,7 @@ CREATE TABLE IF NOT EXISTS OfferContractType (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_contract_types_offer_contract (offer_id, contract_type),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -254,7 +254,7 @@ CREATE TABLE IF NOT EXISTS OfferSkill (
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_skills_offer_name (offer_id, skill_name),
     KEY idx_offer_skills_name (skill_name),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -272,7 +272,7 @@ CREATE TABLE IF NOT EXISTS OfferApplicationStat (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_application_stats_offer (offer_id),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -294,7 +294,7 @@ CREATE TABLE IF NOT EXISTS OfferAnalytic (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_analytics_offer (offer_id),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -308,7 +308,7 @@ CREATE TABLE IF NOT EXISTS SavedOffer (
     PRIMARY KEY (id),
     UNIQUE KEY uq_saved_offers_user_offer (user_id, offer_id),
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -320,7 +320,7 @@ CREATE TABLE IF NOT EXISTS OfferTag (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_tags_offer_tag (offer_id, tag),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
@@ -336,7 +336,7 @@ CREATE TABLE IF NOT EXISTS OfferAiData (
 
     PRIMARY KEY (id),
     UNIQUE KEY uq_offer_ai_data_offer (offer_id),
-    FOREIGN KEY (offer_id) REFERENCES Offer(id) ON DELETE CASCADE
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;

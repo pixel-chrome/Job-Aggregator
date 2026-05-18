@@ -48,6 +48,14 @@ type Experience = {
   endDate?: string | null; // ISO or null
   description?: string;
 };
+
+type CareerPreferences = {
+  status: 'looking_for_work' | 'employed';
+  availability: 'temps_plein' | 'remote_hybrid' | 'presentiel';
+  locations: string[];
+};
+
+type PreferencesField = 'status' | 'availability' | 'location';
 type CropState = {
   field: MediaField;
   sourceUrl: string;
@@ -69,6 +77,26 @@ const defaultBanner =
 const BANNER_CROP_ASPECT = 4 / 1;
 const AVATAR_OUTPUT_WIDTH = 512;
 const BANNER_OUTPUT_WIDTH = 1400;
+const CAREER_PREFERENCES_KEY = 'user_career_preferences';
+
+const defaultCareerPreferences: CareerPreferences = {
+  status: 'looking_for_work',
+  availability: 'remote_hybrid',
+  locations: ['Paris', 'Lyon', '100% Remote'],
+};
+
+const CAREER_STATUS_OPTIONS: Array<{ value: CareerPreferences['status']; label: string }> = [
+  { value: 'looking_for_work', label: 'À l\'écoute' },
+  { value: 'employed', label: 'En poste' },
+];
+
+const CAREER_AVAILABILITY_OPTIONS: Array<{ value: CareerPreferences['availability']; label: string }> = [
+  { value: 'temps_plein', label: 'Temps plein' },
+  { value: 'remote_hybrid', label: 'Remote / Hybrid' },
+  { value: 'presentiel', label: 'Présentiel' },
+];
+
+const CAREER_LOCATION_OPTIONS = ['Paris · Île-de-France', 'Lyon · Rhône-Alpes', 'Marseille · PACA', 'Bordeaux · Nouvelle-Aquitaine', '100% Remote'];
 
 const getCropAspect = (field: MediaField) => (field === 'avatar_url' ? 1 : BANNER_CROP_ASPECT);
 
@@ -169,6 +197,17 @@ function Profil() {
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [experiencesModalOpen, setExperiencesModalOpen] = useState(false);
   const [experienceForm, setExperienceForm] = useState<Experience | null>(null);
+  const [careerPreferences, setCareerPreferences] = useState<CareerPreferences>(() => {
+    try {
+      const raw = localStorage.getItem(CAREER_PREFERENCES_KEY);
+      if (!raw) return defaultCareerPreferences;
+      return { ...defaultCareerPreferences, ...JSON.parse(raw) };
+    } catch {
+      return defaultCareerPreferences;
+    }
+  });
+  const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
+  const [preferencesField, setPreferencesField] = useState<PreferencesField>('status');
   
   // Skills management
   const [skillsModalOpen, setSkillsModalOpen] = useState(false);
@@ -298,22 +337,25 @@ function Profil() {
   };
 
   const parseFrenchDateInput = (value: string) => {
-    const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!value) return null;
+    const trimmed = value.trim();
+    // Accept dd/mm/yyyy, d/m/yyyy, dd-mm-yyyy, dd.mm.yyyy
+    const match = trimmed.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
     if (!match) return null;
 
-    const day = Number(match[1]);
-    const month = Number(match[2]);
+    let day = Number(match[1]);
+    let month = Number(match[2]);
     const year = Number(match[3]);
-    const date = new Date(Date.UTC(year, month - 1, day));
 
-    if (
-      date.getUTCFullYear() !== year ||
-      date.getUTCMonth() !== month - 1 ||
-      date.getUTCDate() !== day
-    ) {
-      return null;
-    }
+    // basic range checks
+    if (month < 1 || month > 12) return null;
+    if (day < 1) return null;
 
+    // check days in month (accounting for leap year Feb)
+    const daysInMonth = new Date(year, month, 0).getDate();
+    if (day > daysInMonth) return null;
+
+    // normalize to ISO YYYY-MM-DD
     return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   };
 
@@ -344,6 +386,22 @@ function Profil() {
   const closeExperiencesModal = () => {
     setExperienceForm(null);
     setExperiencesModalOpen(false);
+  };
+
+  const openPreferencesModal = (field: PreferencesField) => {
+    setPreferencesField(field);
+    setPreferencesModalOpen(true);
+  };
+
+  const closePreferencesModal = () => {
+    setPreferencesModalOpen(false);
+  };
+
+  const saveCareerPreferences = (next: CareerPreferences) => {
+    setCareerPreferences(next);
+    localStorage.setItem(CAREER_PREFERENCES_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event('career-preferences-updated'));
+    setPreferencesModalOpen(false);
   };
 
   const handleSkillsModalPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -933,9 +991,11 @@ function Profil() {
             <div className="space-y-6">
               <div>
                 <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Statut</p>
-                <h3 className="mt-2 text-lg font-semibold text-white">À l'écoute</h3>
+                <h3 className="mt-2 text-lg font-semibold text-white">
+                  {careerPreferences.status === 'looking_for_work' ? 'À l\'écoute' : 'En poste'}
+                </h3>
                 <p className="mt-2 text-sm text-white/60">Indique aux recruteurs que tu es ouvert aux opportunités.</p>
-                <button className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
+                <button type="button" onClick={() => openPreferencesModal('status')} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
                   Mettre à jour le statut
                 </button>
               </div>
@@ -948,14 +1008,20 @@ function Profil() {
                 <div className="mt-3 space-y-2 text-sm text-white/60">
                   <div className="flex items-center justify-between">
                     <span>Temps de travail</span>
-                    <span className="text-white/40">Temps plein</span>
+                    <span className="text-white/40">
+                      {careerPreferences.availability === 'temps_plein'
+                        ? 'Temps plein'
+                        : careerPreferences.availability === 'presentiel'
+                          ? 'Présentiel'
+                          : 'Remote / Hybrid'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Mobilité</span>
-                    <span className="text-white/40">Remote / Hybrid</span>
+                    <span className="text-white/40">{careerPreferences.availability === 'presentiel' ? 'Sur site' : 'Flexibilité'}</span>
                   </div>
                 </div>
-                <button className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
+                <button type="button" onClick={() => openPreferencesModal('availability')} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
                   Ajuster les horaires
                 </button>
               </div>
@@ -966,11 +1032,11 @@ function Profil() {
                 <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Localisation</p>
                 <h3 className="mt-2 text-lg font-semibold text-white">Zones recherchées</h3>
                 <ul className="mt-3 space-y-2 text-sm text-white/60">
-                  <li>• Paris · Île-de-France</li>
-                  <li>• Lyon · Rhône-Alpes</li>
-                  <li>• 100% Remote</li>
+                  {careerPreferences.locations.map((location) => (
+                    <li key={location}>• {location}</li>
+                  ))}
                 </ul>
-                <button className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
+                <button type="button" onClick={() => openPreferencesModal('location')} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
                   Modifier les lieux
                 </button>
               </div>
@@ -1107,7 +1173,6 @@ function Profil() {
                   <input
                     type="text"
                     inputMode="numeric"
-                    pattern="\\d{2}/\\d{2}/\\d{4}"
                     placeholder="jj/mm/aaaa"
                     value={experienceForm?.startDate ?? ''}
                     onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), startDate: formatFrenchDateTyping(e.target.value) }))}
@@ -1119,7 +1184,6 @@ function Profil() {
                   <input
                     type="text"
                     inputMode="numeric"
-                    pattern="\\d{2}/\\d{2}/\\d{4}"
                     placeholder="jj/mm/aaaa"
                     value={experienceForm?.endDate ?? ''}
                     onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), endDate: e.target.value ? formatFrenchDateTyping(e.target.value) : null }))}
@@ -1210,7 +1274,7 @@ function Profil() {
                 <p className="text-xs text-white/40">Indique ton statut actuel aux recruteurs.</p>
               </div>
 
-              <div ref={selectedSkillsRef} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-white/55">
+              <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-white/55">
                 <p className="font-semibold uppercase tracking-[0.24em] text-white/40">Sécurité</p>
                 <p className="mt-2">Tes données sont validées côté serveur et sécurisées. Ne partage jamais ton token d'authentification.</p>
               </div>
@@ -1383,6 +1447,91 @@ function Profil() {
                 {skillsSaving ? 'Enregistrement...' : 'Enregistrer'}
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+      {preferencesModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm">
+          <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-white/10 bg-[#111217] shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Préférences</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">
+                  {preferencesField === 'status'
+                    ? 'Mettre à jour le statut'
+                    : preferencesField === 'availability'
+                      ? 'Ajuster les horaires'
+                      : 'Modifier les lieux'}
+                </h3>
+              </div>
+              <button type="button" onClick={closePreferencesModal} className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Fermer</button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveCareerPreferences(careerPreferences);
+              }}
+              className="space-y-5 px-6 py-6"
+            >
+              {preferencesField === 'status' ? (
+                <div className="space-y-3">
+                  {CAREER_STATUS_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setCareerPreferences((current) => ({ ...current, status: option.value }))}
+                      className={`w-full rounded-2xl border px-4 py-3 text-left text-sm transition ${careerPreferences.status === option.value ? 'border-[#f6d889]/50 bg-[#f6d889]/10 text-white' : 'border-white/10 bg-[#0b0d10] text-white/70 hover:border-white/20'}`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {preferencesField === 'availability' ? (
+                <div className="space-y-3">
+                  {CAREER_AVAILABILITY_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setCareerPreferences((current) => ({ ...current, availability: option.value }))}
+                      className={`w-full rounded-2xl border px-4 py-3 text-left text-sm transition ${careerPreferences.availability === option.value ? 'border-[#f6d889]/50 bg-[#f6d889]/10 text-white' : 'border-white/10 bg-[#0b0d10] text-white/70 hover:border-white/20'}`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {preferencesField === 'location' ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {CAREER_LOCATION_OPTIONS.map((location) => {
+                    const active = careerPreferences.locations.includes(location);
+                    return (
+                      <button
+                        key={location}
+                        type="button"
+                        onClick={() => setCareerPreferences((current) => ({
+                          ...current,
+                          locations: active
+                            ? current.locations.filter((item) => item !== location)
+                            : [...current.locations, location],
+                        }))}
+                        className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${active ? 'border-[#f6d889]/50 bg-[#f6d889]/10 text-white' : 'border-white/10 bg-[#0b0d10] text-white/70 hover:border-white/20'}`}
+                      >
+                        {location}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              <div className="flex gap-3 border-t border-white/10 pt-4">
+                <button type="button" onClick={closePreferencesModal} className="flex-1 rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70">Annuler</button>
+                <button type="submit" className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518]">Enregistrer</button>
+              </div>
+            </form>
           </div>
         </div>
       ) : null}
