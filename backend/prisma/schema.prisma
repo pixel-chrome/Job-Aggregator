@@ -110,6 +110,7 @@ model Offer {
   formatted_places     OfferFormattedPlace[]
 
   @@unique([external_id, source])
+  @@map("offers")
 }
 
 model Application {
