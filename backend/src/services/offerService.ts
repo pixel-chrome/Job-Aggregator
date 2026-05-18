@@ -55,7 +55,12 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
     }
 
     if (filters.contractTypes && filters.contractTypes.length) {
-      where.contract_types = { some: { contract_type: { in: filters.contractTypes } } };
+      where.AND = where.AND ?? [];
+      where.AND.push({
+        OR: filters.contractTypes.map((ct: string) => ({
+          contract_types: { some: { contract_type: { contains: ct } } },
+        })),
+      });
     }
     if (salaryMin != null || salaryMax != null) {
       where.details = {};

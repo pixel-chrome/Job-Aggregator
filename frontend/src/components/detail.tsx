@@ -4,6 +4,7 @@ import { useAuth } from "../context/useAuth";
 import { useDetail } from "../hook/useDetail";
 import { createApplication, listApplications } from "../utils/applications";
 import { getSkillDescription } from "../utils/skills";
+import { formatContractType } from "../utils/contractTypes";
 import {
   isOfferSaved,
   toggleSavedOffer,
@@ -193,7 +194,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
                   <div className="text-lg font-semibold text-white">{detail.title}</div>
                   {detail.contract_type ? (
                     <span className="rounded-full border border-[#d8b25e]/50 bg-[#1f1a12] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d889]">
-                      {detail.contract_type}
+                      {formatContractType(detail.contract_type)}
                     </span>
                   ) : null}
                 </div>
