@@ -9,6 +9,7 @@ import ReactCrop, {
 import 'react-image-crop/dist/ReactCrop.css';
 import PageShell from '../components/PageShell';
 import { useAuth } from '../context/useAuth';
+import { getSkillDescription } from '../utils/skills';
 
 /** Public subset of a user used by the profile page */
 type ProfileUser = {
@@ -17,14 +18,36 @@ type ProfileUser = {
   username: string;
   role: string;
   is_active: boolean;
+  professional_status: string;
   avatar_url: string | null;
   banner_url: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
+type Skill = {
+  id: number;
+  name: string;
+  type: 'hardskill' | 'softskill';
+};
+
+type UserSkill = {
+  id: number;
+  user_id: number;
+  skill_id: number;
+  skill: Skill;
+};
+
 type MediaField = 'avatar_url' | 'banner_url';
 
+type Experience = {
+  id: string;
+  company: string;
+  title: string;
+  startDate: string; // ISO yyyy-mm-dd
+  endDate?: string | null; // ISO or null
+  description?: string;
+};
 type CropState = {
   field: MediaField;
   sourceUrl: string;
@@ -119,6 +142,7 @@ function Profil() {
   const navigate = useNavigate();
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
+  const skillsSearchRef = useRef<HTMLDivElement | null>(null);
   const cropImageRef = useRef<HTMLImageElement | null>(null);
   const resetFileInputs = () => {
     if (avatarInputRef.current) {
@@ -138,6 +162,25 @@ function Profil() {
     avatar_url: null,
     banner_url: null,
   });
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({ username: '', email: '', professional_status: '' });
+  const [editErrors, setEditErrors] = useState<{ username?: string; email?: string }>({});
+  const [editSaving, setEditSaving] = useState(false);
+  const [experiences, setExperiences] = useState<Experience[]>([]);
+  const [experiencesModalOpen, setExperiencesModalOpen] = useState(false);
+  const [experienceForm, setExperienceForm] = useState<Experience | null>(null);
+  
+  // Skills management
+  const [skillsModalOpen, setSkillsModalOpen] = useState(false);
+  const [allSkills, setAllSkills] = useState<Skill[]>([]);
+  const [userSkills, setUserSkills] = useState<UserSkill[]>([]);
+  const [selectedSkillIds, setSelectedSkillIds] = useState<number[]>([]);
+  const [skillsLoading, setSkillsLoading] = useState(false);
+  const [skillsSaving, setSkillsSaving] = useState(false);
+  const [skillsSearchQuery, setSkillsSearchQuery] = useState('');
+  const [skillsDropdownOpen, setSkillsDropdownOpen] = useState(false);
+  const [focusedSkillIndex, setFocusedSkillIndex] = useState(-1);
+  const [activeSkillInfoId, setActiveSkillInfoId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!token) {
@@ -159,6 +202,31 @@ function Profil() {
         }
 
         setProfile(data);
+
+        // Load user's skills
+        try {
+          const userSkillsRes = await fetch(`${API_URL}/api/skills/user`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (userSkillsRes.ok) {
+            const userSkillsList = await userSkillsRes.json();
+            setUserSkills(userSkillsList);
+          }
+        } catch {
+          console.warn('Impossible de charger les compétences');
+        }
+
+        try {
+          const experiencesRes = await fetch(`${API_URL}/api/experiences/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (experiencesRes.ok) {
+            const experiencesList = await experiencesRes.json();
+            setExperiences(experiencesList);
+          }
+        } catch {
+          console.warn('Impossible de charger les expériences');
+        }
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'Impossible de charger le profil');
       } finally {
@@ -180,12 +248,80 @@ function Profil() {
   }, [localPreview.banner_url, profile?.banner_url]);
 
   const avatarSrc = localPreview.avatar_url ?? profile?.avatar_url ?? defaultAvatar;
+  
+  const getProfessionalStatusLabel = (status?: string): string => {
+    switch (status) {
+      case 'looking_for_work':
+        return 'En recherche d\'emploi';
+      case 'employed':
+        return 'En poste';
+      default:
+        return 'En recherche d\'emploi';
+    }
+  };
+
+  const formatDate = (iso?: string | null) => {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    } catch {
+      return iso;
+    }
+  };
+
+  const formatDateForInput = (iso?: string | null) => {
+    const formatted = formatDate(iso);
+    return formatted === iso ? '' : formatted;
+  };
+
+  const formatFrenchDateTyping = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+
+    const day = digits.slice(0, 2);
+    const month = digits.slice(2, 4);
+    const year = digits.slice(4, 8);
+
+    const normalizedDay = day.length === 2 ? String(Math.min(Number(day), 31)).padStart(2, '0') : day;
+    const normalizedMonth = month.length === 2 ? String(Math.min(Number(month), 12)).padStart(2, '0') : month;
+
+    if (digits.length <= 2) {
+      return normalizedDay;
+    }
+
+    if (digits.length <= 4) {
+      return `${normalizedDay}/${normalizedMonth}`;
+    }
+
+    return `${normalizedDay}/${normalizedMonth}/${year}`;
+  };
+
+  const parseFrenchDateInput = (value: string) => {
+    const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return null;
+
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      return null;
+    }
+
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  };
+
+
   const profileStatusLabel = loading
     ? 'Chargement...'
     : profile
-      ? profile.is_active
-        ? 'Compte actif'
-        : 'Compte suspendu'
+      ? getProfessionalStatusLabel(profile.professional_status)
       : 'Profil indisponible';
 
   useEffect(() => {
@@ -199,6 +335,32 @@ function Profil() {
   useEffect(() => {
     cropImageRef.current = null;
   }, [cropState?.sourceUrl]);
+
+  const openExperiencesModal = () => {
+    setExperienceForm(null);
+    setExperiencesModalOpen(true);
+  };
+
+  const closeExperiencesModal = () => {
+    setExperienceForm(null);
+    setExperiencesModalOpen(false);
+  };
+
+  const handleSkillsModalPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const target = event.target;
+
+    if (activeSkillInfoId) {
+      const activeChip = document.querySelector<HTMLElement>(`[data-skill-chip-id="${activeSkillInfoId}"]`);
+      if (activeChip && target instanceof Node && !activeChip.contains(target)) {
+        setActiveSkillInfoId(null);
+      }
+    }
+
+    if (skillsDropdownOpen && skillsSearchRef.current && target instanceof Node && !skillsSearchRef.current.contains(target)) {
+      setSkillsDropdownOpen(false);
+      setFocusedSkillIndex(-1);
+    }
+  };
 
   const saveProfileMedia = async (field: MediaField, imageDataUrl: string) => {
     if (!token || !profile) {
@@ -296,6 +458,314 @@ function Profil() {
       cropPixels: null,
     });
     event.target.value = '';
+  };
+
+  const openEditModal = () => {
+    if (profile) {
+      setEditFormData({ username: profile.username, email: profile.email, professional_status: profile.professional_status });
+      setEditErrors({});
+      setEditModalOpen(true);
+    }
+  };
+
+  const closeEditModal = () => {
+    setEditModalOpen(false);
+    setEditErrors({});
+  };
+
+  const openSkillsModal = async () => {
+    setSkillsLoading(true);
+    setSkillsSearchQuery('');
+    try {
+      // Fetch all available skills
+      const skillsRes = await fetch(`${API_URL}/api/skills`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!skillsRes.ok) throw new Error('Impossible de charger les compétences');
+      const skills = await skillsRes.json();
+      setAllSkills(skills);
+
+      // Fetch user's current skills
+      const userSkillsRes = await fetch(`${API_URL}/api/skills/user`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!userSkillsRes.ok) throw new Error('Impossible de charger vos compétences');
+      const userSkillsList = await userSkillsRes.json();
+      setUserSkills(userSkillsList);
+      setSelectedSkillIds(userSkillsList.map((us: UserSkill) => us.skill_id));
+      setSkillsModalOpen(true);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Erreur lors du chargement des compétences');
+    } finally {
+      setSkillsLoading(false);
+    }
+  };
+
+  const closeSkillsModal = () => {
+    setSkillsModalOpen(false);
+    setSkillsSearchQuery('');
+    setSkillsDropdownOpen(false);
+    setFocusedSkillIndex(-1);
+    setActiveSkillInfoId(null);
+  };
+
+  const handleSaveSkills = async () => {
+    if (!token) {
+      setMessage('Authentification requise');
+      return;
+    }
+
+    const skillIdsToSave = [...selectedSkillIds];
+    setSkillsSaving(true);
+    setMessage(null);
+    closeSkillsModal();
+
+    try {
+      const response = await fetch(`${API_URL}/api/skills/user`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ skillIds: skillIdsToSave }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Mise à jour impossible');
+      }
+
+      setUserSkills(data);
+      setSelectedSkillIds(data.map((us: UserSkill) => us.skill_id));
+      setMessage('Compétences mises à jour avec succès.');
+    } catch (error) {
+      setSkillsModalOpen(true);
+      setSkillsSearchQuery('');
+      setSkillsDropdownOpen(false);
+      setFocusedSkillIndex(-1);
+      setActiveSkillInfoId(null);
+      setMessage(error instanceof Error ? error.message : 'Mise à jour impossible');
+    } finally {
+      setSkillsSaving(false);
+    }
+  };
+
+  const toggleSkill = (skillId: number) => {
+    setSelectedSkillIds((prev) =>
+      prev.includes(skillId) ? prev.filter((id) => id !== skillId) : [...prev, skillId]
+    );
+
+    setActiveSkillInfoId((current) => (current === skillId ? null : current));
+  };
+
+  // Experiences handlers (persisted in database)
+  const handleSaveExperience = async (form: Experience) => {
+    const id = form.id || String(Date.now());
+    const startDate = parseFrenchDateInput(form.startDate);
+    const endDate = form.endDate ? parseFrenchDateInput(form.endDate) : null;
+
+    if (!startDate) {
+      setMessage('La date de début doit être au format jj/mm/aaaa.');
+      return;
+    }
+
+    if (form.endDate && !endDate) {
+      setMessage('La date de fin doit être au format jj/mm/aaaa.');
+      return;
+    }
+
+    const isEditing = experiences.some((existing) => existing.id === id);
+    const endpoint = isEditing ? `${API_URL}/api/experiences/${id}` : `${API_URL}/api/experiences/me`;
+    const method = isEditing ? 'PATCH' : 'POST';
+
+    setMessage(null);
+    setExperiencesModalOpen(false);
+
+    try {
+      const response = await fetch(endpoint, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          company: form.company,
+          title: form.title,
+          startDate,
+          endDate,
+          description: form.description ?? '',
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Mise à jour impossible');
+      }
+
+      setExperiences((prev) => {
+        const next = isEditing ? prev.map((item) => (item.id === id ? data : item)) : [data, ...prev];
+        return next;
+      });
+      setExperienceForm(null);
+    } catch (error) {
+      setExperiencesModalOpen(true);
+      setMessage(error instanceof Error ? error.message : 'Mise à jour impossible');
+    }
+  };
+
+  const handleEditExperience = (id: string) => {
+    const ex = experiences.find((x) => x.id === id);
+    if (ex) {
+      setExperienceForm({
+        ...ex,
+        startDate: formatDateForInput(ex.startDate),
+        endDate: ex.endDate ? formatDateForInput(ex.endDate) : null,
+      });
+      setExperiencesModalOpen(true);
+    }
+  };
+
+  const handleDeleteExperience = (id: string) => {
+    void (async () => {
+      try {
+        setMessage(null);
+        const response = await fetch(`${API_URL}/api/experiences/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!response.ok && response.status !== 204) {
+          const data = await response.json().catch(() => null);
+          throw new Error(data?.message || 'Impossible de supprimer l’expérience');
+        }
+
+        setExperiences((prev) => prev.filter((x) => x.id !== id));
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : 'Impossible de supprimer l’expérience');
+      }
+    })();
+  };
+
+  const getFilteredSkills = (): Skill[] => {
+    const query = skillsSearchQuery.toLowerCase().trim();
+    if (!query) {
+      return allSkills.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    const filtered = allSkills.filter((skill) =>
+      skill.name.toLowerCase().includes(query)
+    );
+
+    // Sort: exact matches first, then starts with, then contains, then alphabetical
+    return filtered.sort((a, b) => {
+      const aLower = a.name.toLowerCase();
+      const bLower = b.name.toLowerCase();
+
+      // Exact match
+      if (aLower === query) return -1;
+      if (bLower === query) return 1;
+
+      // Starts with
+      if (aLower.startsWith(query) && !bLower.startsWith(query)) return -1;
+      if (!aLower.startsWith(query) && bLower.startsWith(query)) return 1;
+
+      // Alphabetical
+      return aLower.localeCompare(bLower);
+    });
+  };
+
+  const filteredSkillsForDropdown = getFilteredSkills();
+
+  const handleSkillSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const visibleSkills = filteredSkillsForDropdown;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFocusedSkillIndex((prev) =>
+        prev < visibleSkills.length - 1 ? prev + 1 : 0
+      );
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFocusedSkillIndex((prev) =>
+        prev > 0 ? prev - 1 : visibleSkills.length - 1
+      );
+    } else if (e.key === 'Enter' && focusedSkillIndex >= 0 && visibleSkills[focusedSkillIndex]) {
+      e.preventDefault();
+      toggleSkill(visibleSkills[focusedSkillIndex].id);
+      setFocusedSkillIndex(-1);
+    }
+  };
+
+  const handleSkillSearchChange = (value: string) => {
+    setSkillsSearchQuery(value);
+    setSkillsDropdownOpen(true);
+    setFocusedSkillIndex(-1);
+  };
+
+  const validateEditForm = (): boolean => {
+    const errors: { username?: string; email?: string } = {};
+
+    if (!editFormData.username.trim()) {
+      errors.username = 'Le nom d\'utilisateur est requis';
+    } else if (editFormData.username.trim().length < 3) {
+      errors.username = 'Le nom d\'utilisateur doit contenir au moins 3 caractères';
+    } else if (editFormData.username.trim().length > 30) {
+      errors.username = 'Le nom d\'utilisateur ne peut pas dépasser 30 caractères';
+    } else if (!/^[a-zA-Z0-9_-]+$/.test(editFormData.username.trim())) {
+      errors.username = 'Le nom d\'utilisateur ne peut contenir que des lettres, chiffres, tirets et underscores';
+    }
+
+    if (!editFormData.email.trim()) {
+      errors.email = 'L\'email est requis';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editFormData.email.trim().toLowerCase())) {
+      errors.email = 'Email invalide';
+    }
+
+    setEditErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSaveProfile = async () => {
+    if (!validateEditForm()) {
+      return;
+    }
+
+    if (!token || !profile) {
+      setMessage('Authentification requise');
+      return;
+    }
+
+    setEditSaving(true);
+    setMessage(null);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: editFormData.username,
+          email: editFormData.email,
+          professional_status: editFormData.professional_status,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Mise à jour impossible');
+      }
+
+      setProfile(data);
+      setMessage('Profil mis à jour avec succès.');
+      closeEditModal();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Mise à jour impossible');
+    } finally {
+      setEditSaving(false);
+    }
   };
 
   return (
@@ -399,11 +869,11 @@ function Profil() {
                   <span className="text-white/40">{profile?.email ?? '—'}</span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span>Statut compte</span>
-                  <span className="text-white/40">{profile ? (profile.is_active ? 'Actif' : 'Suspendu') : 'Indisponible'}</span>
+                  <span>Statut professionnel</span>
+                  <span className="text-white/40">{profile ? getProfessionalStatusLabel(profile.professional_status) : 'Indisponible'}</span>
                 </div>
               </div>
-              <button className="mt-5 w-full rounded-xl border border-[#d8b25e]/40 px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#f6d889] transition hover:bg-[#f6d889] hover:text-[#141518]">
+              <button type="button" onClick={openEditModal} className="mt-5 w-full rounded-xl border border-[#d8b25e]/40 px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#f6d889] transition hover:bg-[#f6d889] hover:text-[#141518]">
                 Modifier les informations publiques
               </button>
             </div>
@@ -412,13 +882,21 @@ function Profil() {
               <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Compétences</p>
               <h3 className="mt-2 text-lg font-semibold text-white">Stack principale</h3>
               <div className="mt-3 flex flex-wrap gap-2 text-xs text-white/70">
-                {['React', 'Node.js', 'TypeScript', 'SQL', 'AWS', 'CI/CD'].map((skill) => (
-                  <span key={skill} className="rounded-full border border-white/10 px-3 py-1">
-                    {skill}
-                  </span>
-                ))}
+                {userSkills.length > 0 ? (
+                  userSkills.map((userSkill) => (
+                    <span key={userSkill.skill_id} className="rounded-full border border-white/10 px-3 py-1">
+                      {userSkill.skill.name}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-white/40">Aucune compétence sélectionnée</span>
+                )}
               </div>
-              <button className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
+              <button
+                type="button"
+                onClick={openSkillsModal}
+                className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white"
+              >
                 Modifier les compétences
               </button>
             </div>
@@ -427,16 +905,25 @@ function Profil() {
               <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Expériences</p>
               <h3 className="mt-2 text-lg font-semibold text-white">Parcours récent</h3>
               <div className="mt-3 space-y-3 text-sm text-white/60">
-                <div className="flex items-center justify-between">
-                  <span>Senior React Engineer · NovaTech</span>
-                  <span className="text-white/40">2023 — Aujourd’hui</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Lead Node.js Developer · Orion Labs</span>
-                  <span className="text-white/40">2021 — 2023</span>
-                </div>
+                {experiences.length > 0 ? (
+                  experiences.map((ex) => (
+                    <div key={ex.id} className="flex items-center justify-between">
+                      <div>
+                        <div className="font-semibold text-white">{ex.title} · {ex.company}</div>
+                        <div className="text-xs text-white/50">{formatDate(ex.startDate)}{ex.endDate ? ` — ${formatDate(ex.endDate)}` : ' — Aujourd’hui'}</div>
+                        {ex.description ? <div className="mt-1 text-sm text-white/60">{ex.description}</div> : null}
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                        <button onClick={() => handleEditExperience(ex.id)} className="text-sm text-white/70 hover:underline">Modifier</button>
+                        <button onClick={() => handleDeleteExperience(ex.id)} className="text-sm text-white/50 hover:underline">Supprimer</button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-sm text-white/50">Aucune expérience ajoutée</div>
+                )}
               </div>
-              <button className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
+              <button onClick={openExperiencesModal} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
                 Gérer les expériences
               </button>
             </div>
@@ -582,6 +1069,319 @@ function Profil() {
                   {savingField ? 'Enregistrement...' : 'Valider le cadrage'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {experiencesModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm">
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111217] shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Expérience</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">Ajouter / Modifier une expérience</h3>
+              </div>
+              <button type="button" onClick={closeExperiencesModal} className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Fermer</button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (experienceForm) {
+                  void handleSaveExperience(experienceForm);
+                }
+              }}
+              className="space-y-4 px-6 py-6 max-h-[60vh] overflow-y-auto"
+            >
+              <div>
+                <label className="block text-sm font-semibold text-white/70">Intitulé du poste</label>
+                <input value={experienceForm?.title ?? ''} onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), title: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-white/70">Entreprise</label>
+                <input value={experienceForm?.company ?? ''} onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), company: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-white/70">Date de début</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\\d{2}/\\d{2}/\\d{4}"
+                    placeholder="jj/mm/aaaa"
+                    value={experienceForm?.startDate ?? ''}
+                    onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), startDate: formatFrenchDateTyping(e.target.value) }))}
+                    className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-white/70">Date de fin (optionnel)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\\d{2}/\\d{2}/\\d{4}"
+                    placeholder="jj/mm/aaaa"
+                    value={experienceForm?.endDate ?? ''}
+                    onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), endDate: e.target.value ? formatFrenchDateTyping(e.target.value) : null }))}
+                    className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-white/70">Description</label>
+                <textarea value={experienceForm?.description ?? ''} onChange={(e) => setExperienceForm((f) => ({ ...(f ?? { id: String(Date.now()), company: '', title: '', startDate: '', endDate: null, description: '' }), description: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white h-28" />
+              </div>
+
+              <div className="flex gap-3 border-t border-white/10 px-6 py-4">
+                <button type="button" onClick={closeExperiencesModal} className="flex-1 rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70">Annuler</button>
+                <button type="submit" className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518]">Enregistrer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {editModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm">
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111217] shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Édition du profil</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">Modifie tes informations publiques</h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeEditModal}
+                disabled={editSaving}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Annuler
+              </button>
+            </div>
+
+            <div className="space-y-6 px-6 py-6">
+              <div className="space-y-2">
+                <label htmlFor="username" className="block text-sm font-semibold text-white/70">
+                  Nom d'utilisateur
+                </label>
+                <input
+                  type="text"
+                  id="username"
+                  value={editFormData.username}
+                  onChange={(e) => setEditFormData((prev) => ({ ...prev, username: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  placeholder="Entrez votre nom d'utilisateur"
+                  disabled={editSaving}
+                />
+                {editErrors.username && <p className="text-xs text-red-400">{editErrors.username}</p>}
+                <p className="text-xs text-white/40">Min 3, max 30 caractères. Lettres, chiffres, tirets et underscores uniquement.</p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="email" className="block text-sm font-semibold text-white/70">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  value={editFormData.email}
+                  onChange={(e) => setEditFormData((prev) => ({ ...prev, email: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  placeholder="Entrez votre email"
+                  disabled={editSaving}
+                />
+                {editErrors.email && <p className="text-xs text-red-400">{editErrors.email}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="professional_status" className="block text-sm font-semibold text-white/70">
+                  Statut professionnel
+                </label>
+                <select
+                  id="professional_status"
+                  value={editFormData.professional_status}
+                  onChange={(e) => setEditFormData((prev) => ({ ...prev, professional_status: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  disabled={editSaving}
+                >
+                  <option value="looking_for_work">En recherche d'emploi</option>
+                  <option value="employed">En poste</option>
+                </select>
+                <p className="text-xs text-white/40">Indique ton statut actuel aux recruteurs.</p>
+              </div>
+
+              <div ref={selectedSkillsRef} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-white/55">
+                <p className="font-semibold uppercase tracking-[0.24em] text-white/40">Sécurité</p>
+                <p className="mt-2">Tes données sont validées côté serveur et sécurisées. Ne partage jamais ton token d'authentification.</p>
+              </div>
+
+              {message && message.toLowerCase().includes('succès') ? (
+                <p className="rounded-lg bg-[#f6d889]/10 px-4 py-2 text-sm text-[#f6d889]">{message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex gap-3 border-t border-white/10 px-6 py-4">
+              <button
+                type="button"
+                onClick={closeEditModal}
+                disabled={editSaving}
+                className="flex-1 rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveProfile()}
+                disabled={editSaving}
+                className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518] transition hover:bg-[#ffe59d] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {editSaving ? 'Enregistrement...' : 'Enregistrer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {skillsModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm"
+          onPointerDownCapture={handleSkillsModalPointerDown}
+        >
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111217] shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Compétences</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">Sélectionne tes compétences</h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeSkillsModal}
+                disabled={skillsSaving}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Fermer
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-6 max-h-[60vh] overflow-y-auto">
+              <div ref={skillsSearchRef} className="space-y-2 sticky top-0 bg-[#111217] pb-4 z-10">
+                <label htmlFor="skills-search" className="block text-sm font-semibold text-white/70">
+                  Chercher une compétence
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="skills-search"
+                    value={skillsSearchQuery}
+                    onChange={(e) => handleSkillSearchChange(e.target.value)}
+                    onKeyDown={handleSkillSearchKeyDown}
+                    onFocus={() => setSkillsDropdownOpen(true)}
+                    className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                    placeholder="React, Python, Leadership, etc."
+                    disabled={skillsSaving}
+                  />
+
+                  {skillsDropdownOpen && !skillsSaving && (
+                    <div className="absolute top-full mt-2 w-full rounded-xl border border-white/10 bg-[#0b0d10] shadow-lg max-h-64 overflow-y-auto z-50">
+                      {skillsLoading ? (
+                        <div className="px-4 py-3 text-sm text-white/50">Chargement...</div>
+                      ) : filteredSkillsForDropdown.length > 0 ? (
+                        filteredSkillsForDropdown.map((skill, index) => (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            onClick={() => {
+                              toggleSkill(skill.id);
+                              setFocusedSkillIndex(-1);
+                            }}
+                            className={`w-full text-left px-4 py-2 text-sm transition ${
+                              index === focusedSkillIndex
+                                ? 'bg-[#58A6FF]/20 text-[#58A6FF]'
+                                : selectedSkillIds.includes(skill.id)
+                                  ? 'bg-transparent text-white'
+                                  : 'hover:bg-white/5 text-white/70'
+                            }`}
+                          >
+                            <span className="mr-2">{selectedSkillIds.includes(skill.id) ? '✓' : '◦'}</span>
+                            {skill.name}
+                            <span className="ml-2 text-xs text-white/40">
+                              {skill.type === 'hardskill' ? 'Hard' : 'Soft'}
+                            </span>
+                          </button>
+                        ))
+                      ) : skillsSearchQuery.trim() ? (
+                        <div className="px-4 py-3 text-sm text-white/50">Aucune compétence trouvée</div>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-white/55">
+                <p className="font-semibold uppercase tracking-[0.24em] text-white/40">Sélectionnées</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {selectedSkillIds.length > 0 ? (
+                    selectedSkillIds.map((skillId) => {
+                      const skill = allSkills.find((s) => s.id === skillId);
+                      return skill ? (
+                        <div key={skillId} data-skill-chip-id={skillId} className="relative inline-flex">
+                          <span
+                            onClick={() =>
+                              setActiveSkillInfoId((current) => (current === skillId ? null : skillId))
+                            }
+                            className={`inline-flex cursor-help items-center rounded-full border px-3 py-1 text-xs font-semibold gap-2 ${
+                              skill.type === 'hardskill'
+                                ? 'border-[#58A6FF] bg-[#58A6FF]/10 text-[#58A6FF]'
+                                : 'border-[#f6d889] bg-[#f6d889]/10 text-[#f6d889]'
+                            }`}
+                          >
+                            {skill.name}
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                toggleSkill(skillId);
+                              }}
+                              className="hover:opacity-70"
+                              disabled={skillsSaving}
+                              aria-label={`Retirer ${skill.name}`}
+                            >
+                              ✕
+                            </button>
+                          </span>
+                          {activeSkillInfoId === skillId ? (
+                            <span className="pointer-events-none absolute left-0 top-full z-20 mt-2 w-56 rounded-xl border border-white/10 bg-[#181a20] px-3 py-2 text-[11px] leading-snug text-white/70 shadow-[0_12px_30px_rgba(0,0,0,0.35)]">
+                              {getSkillDescription(skill)}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null;
+                    })
+                  ) : (
+                    <span className="text-white/40">Aucune compétence sélectionnée</span>
+                  )}
+                </div>
+                <p className="mt-3 text-white/60">{selectedSkillIds.length} compétence(s) sélectionnée(s)</p>
+              </div>
+            </div>
+
+            <div className="flex gap-3 border-t border-white/10 px-6 py-4">
+              <button
+                type="button"
+                onClick={closeSkillsModal}
+                disabled={skillsSaving}
+                className="flex-1 rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveSkills()}
+                disabled={skillsSaving}
+                className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518] transition hover:bg-[#ffe59d] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {skillsSaving ? 'Enregistrement...' : 'Enregistrer'}
+              </button>
             </div>
           </div>
         </div>

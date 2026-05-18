@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/useAuth";
 import { useDetail } from "../hook/useDetail";
 import { createApplication, listApplications } from "../utils/applications";
+import { getSkillDescription } from "../utils/skills";
 import {
   isOfferSaved,
   toggleSavedOffer,
@@ -399,6 +400,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
                   <span
                     key={skill}
                     className="rounded-full border border-white/10 bg-[#101116] px-3 py-1 text-xs text-white/70"
+                    title={getSkillDescription({ name: skill })}
                   >
                     {skill}
                   </span>

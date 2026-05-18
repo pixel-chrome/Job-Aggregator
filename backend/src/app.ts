@@ -7,6 +7,9 @@ import detailRoutes from './routes/detailRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import applicationRoutes from './routes/applicationRoutes.js';
 import savedOfferRoutes from './routes/savedOfferRoutes.js';
+import skillRoutes from './routes/skillRoutes.js';
+import experienceRoutes from './routes/experienceRoutes.js';
+import { seedSkills } from './services/skillService.js';
 import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 // Basic server bootstrap and security-related configuration
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, '../.env'), override: true });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
 
@@ -29,8 +32,8 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // Security: Limit JSON body size to prevent memory exhaustion from large uploads
-// (images are converted client-side and constrained; this is a secondary guard).
-app.use(express.json({ limit: '2mb' }));
+// (images are converted client-side to WebP and constrained; this is a secondary guard).
+app.use(express.json({ limit: '5mb' }));
 
 // Route mount points
 app.use('/api/auth', authRoutes);
@@ -40,11 +43,21 @@ app.use('/api/moderation', moderationRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/applications', applicationRoutes);
 app.use('/api/saved-offers', savedOfferRoutes);
+app.use('/api/skills', skillRoutes);
+app.use('/api/experiences', experienceRoutes);
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`Server is running on port ${PORT}`);
+  
+  // Seed skills on startup (idempotent - checks if already seeded)
+  try {
+    await seedSkills();
+    console.log('Skills seeded successfully');
+  } catch (error) {
+    console.error('Error seeding skills:', error);
+  }
 });
 
 export default app;
