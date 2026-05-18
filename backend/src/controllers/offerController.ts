@@ -1,6 +1,16 @@
 import { Request, Response } from "express";
 import * as offerService from "../services/offerService.js";
 
+export const listCities = async (_req: Request, res: Response) => {
+  try {
+    const cities = await offerService.getAvailableCities();
+    res.json({ cities });
+  } catch (error) {
+    console.error("Erreur impossible de récupérer les villes:", error);
+    res.status(500).json({ error: "Impossible de récupérer les villes" });
+  }
+};
+
 export const listOffers = async (req: Request, res: Response) => {
   try {
     const limitParam = req.query.limit as string | undefined;

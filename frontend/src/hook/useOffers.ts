@@ -16,7 +16,7 @@ const PAGE_SIZE = 8;
 
 type CareerPreferences = {
   status?: 'looking_for_work' | 'employed';
-  availability?: 'temps_plein' | 'remote_hybrid' | 'presentiel';
+  contractTypes?: string[];
   locations?: string[];
 };
 
@@ -49,22 +49,9 @@ const scoreOffer = (offer: OfferApiItem, preferences: CareerPreferences | null) 
     }
   }
 
-  if (preferences.availability === 'remote_hybrid') {
-    if (offerLocation.includes('remote') || offerLocation.includes('hybrid') || offerLocation.includes('télétravail')) {
-      score += 35;
-    }
-  }
-
-  if (preferences.availability === 'temps_plein') {
-    if (contract.includes('cdi') || contract.includes('cdd') || contract.includes('temps plein')) {
-      score += 20;
-    }
-  }
-
-  if (preferences.availability === 'presentiel') {
-    if (!offerLocation.includes('remote') && !offerLocation.includes('hybrid')) {
-      score += 15;
-    }
+  const preferredContracts = (preferences.contractTypes ?? []).map(normalizeText);
+  if (preferredContracts.length > 0 && preferredContracts.some((ct) => contract.includes(ct))) {
+    score += 40;
   }
 
   if (preferences.status === 'employed' && (offerLocation.includes('remote') || title.includes('remote'))) {

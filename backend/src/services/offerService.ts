@@ -13,6 +13,15 @@ export type OfferFilters = {
   sort?: string;
 };
 
+export const getAvailableCities = async (): Promise<string[]> => {
+  const results = await prisma.offerFormattedPlace.groupBy({
+    by: ['place'],
+    _count: { place: true },
+    orderBy: { _count: { place: 'desc' } },
+  });
+  return results.map((r) => r.place).filter(Boolean);
+};
+
 export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilters) => {
   // build where clause from filters
   const where: any = {};

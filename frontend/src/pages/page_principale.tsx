@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import Offers from '../components/offers'
 import Detail from '../components/detail'
@@ -16,13 +16,41 @@ function PagePrincipale() {
   const [displayedCount, setDisplayedCount] = useState<number | null>(null)
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(false)
   const [q, setQ] = useState<string | undefined>(undefined)
-  const [locationFilter, setLocationFilter] = useState<string[] | undefined>(undefined)
+  const [locationFilter, setLocationFilter] = useState<string[] | undefined>(() => {
+    try {
+      const raw = localStorage.getItem('user_career_preferences');
+      if (!raw) return undefined;
+      const prefs = JSON.parse(raw);
+      return prefs.locations?.length ? prefs.locations : undefined;
+    } catch { return undefined; }
+  })
   const [salaryMin, setSalaryMin] = useState<number | null | undefined>(undefined)
   const [salaryMax, setSalaryMax] = useState<number | null | undefined>(undefined)
   const [experience, setExperience] = useState<string | undefined>(undefined)
   const [sort, setSort] = useState<string | undefined>(undefined)
-  const [contractTypes, setContractTypes] = useState<string[] | undefined>(undefined)
+  const [contractTypes, setContractTypes] = useState<string[] | undefined>(() => {
+    try {
+      const raw = localStorage.getItem('user_career_preferences');
+      if (!raw) return undefined;
+      const prefs = JSON.parse(raw);
+      return prefs.contractTypes?.length ? prefs.contractTypes : undefined;
+    } catch { return undefined; }
+  })
 
+
+  useEffect(() => {
+    const handlePrefsUpdate = () => {
+      try {
+        const raw = localStorage.getItem('user_career_preferences');
+        if (!raw) return;
+        const prefs = JSON.parse(raw);
+        setContractTypes(prefs.contractTypes?.length ? prefs.contractTypes : undefined);
+        setLocationFilter(prefs.locations?.length ? prefs.locations : undefined);
+      } catch { /* ignore */ }
+    };
+    window.addEventListener('career-preferences-updated', handlePrefsUpdate);
+    return () => window.removeEventListener('career-preferences-updated', handlePrefsUpdate);
+  }, []);
 
   const params = useMemo(() => ({ q, locations: locationFilter, contractTypes, salaryMin, salaryMax, experience, sort }), [q, locationFilter, contractTypes, salaryMin, salaryMax, experience, sort]);
 

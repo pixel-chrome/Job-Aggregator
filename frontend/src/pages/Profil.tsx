@@ -51,11 +51,11 @@ type Experience = {
 
 type CareerPreferences = {
   status: 'looking_for_work' | 'employed';
-  availability: 'temps_plein' | 'remote_hybrid' | 'presentiel';
+  contractTypes: string[];
   locations: string[];
 };
 
-type PreferencesField = 'status' | 'availability' | 'location';
+type PreferencesField = 'status' | 'contractType' | 'location';
 type CropState = {
   field: MediaField;
   sourceUrl: string;
@@ -81,8 +81,8 @@ const CAREER_PREFERENCES_KEY = 'user_career_preferences';
 
 const defaultCareerPreferences: CareerPreferences = {
   status: 'looking_for_work',
-  availability: 'remote_hybrid',
-  locations: ['Paris', 'Lyon', '100% Remote'],
+  contractTypes: [],
+  locations: [],
 };
 
 const CAREER_STATUS_OPTIONS: Array<{ value: CareerPreferences['status']; label: string }> = [
@@ -90,13 +90,7 @@ const CAREER_STATUS_OPTIONS: Array<{ value: CareerPreferences['status']; label: 
   { value: 'employed', label: 'En poste' },
 ];
 
-const CAREER_AVAILABILITY_OPTIONS: Array<{ value: CareerPreferences['availability']; label: string }> = [
-  { value: 'temps_plein', label: 'Temps plein' },
-  { value: 'remote_hybrid', label: 'Remote / Hybrid' },
-  { value: 'presentiel', label: 'Présentiel' },
-];
-
-const CAREER_LOCATION_OPTIONS = ['Paris · Île-de-France', 'Lyon · Rhône-Alpes', 'Marseille · PACA', 'Bordeaux · Nouvelle-Aquitaine', '100% Remote'];
+const CAREER_CONTRACT_OPTIONS = ['CDI', 'CDD', 'Stage', 'Alternance', 'Intérim', 'Freelance'];
 
 const getCropAspect = (field: MediaField) => (field === 'avatar_url' ? 1 : BANNER_CROP_ASPECT);
 
@@ -220,6 +214,8 @@ function Profil() {
   const [skillsDropdownOpen, setSkillsDropdownOpen] = useState(false);
   const [focusedSkillIndex, setFocusedSkillIndex] = useState(-1);
   const [activeSkillInfoId, setActiveSkillInfoId] = useState<number | null>(null);
+  const [availableCities, setAvailableCities] = useState<string[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -388,9 +384,25 @@ function Profil() {
     setExperiencesModalOpen(false);
   };
 
+  const fetchAvailableCities = async () => {
+    setCitiesLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/offers/cities`);
+      const data = await res.json();
+      setAvailableCities(data.cities ?? []);
+    } catch {
+      setAvailableCities([]);
+    } finally {
+      setCitiesLoading(false);
+    }
+  };
+
   const openPreferencesModal = (field: PreferencesField) => {
     setPreferencesField(field);
     setPreferencesModalOpen(true);
+    if (field === 'location') {
+      void fetchAvailableCities();
+    }
   };
 
   const closePreferencesModal = () => {
@@ -1004,25 +1016,17 @@ function Profil() {
 
               <div>
                 <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Disponibilités</p>
-                <h3 className="mt-2 text-lg font-semibold text-white">Horaires & rythme</h3>
-                <div className="mt-3 space-y-2 text-sm text-white/60">
-                  <div className="flex items-center justify-between">
-                    <span>Temps de travail</span>
-                    <span className="text-white/40">
-                      {careerPreferences.availability === 'temps_plein'
-                        ? 'Temps plein'
-                        : careerPreferences.availability === 'presentiel'
-                          ? 'Présentiel'
-                          : 'Remote / Hybrid'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Mobilité</span>
-                    <span className="text-white/40">{careerPreferences.availability === 'presentiel' ? 'Sur site' : 'Flexibilité'}</span>
-                  </div>
+                <h3 className="mt-2 text-lg font-semibold text-white">Types de contrat</h3>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {careerPreferences.contractTypes.length > 0
+                    ? careerPreferences.contractTypes.map((ct) => (
+                        <span key={ct} className="rounded-full border border-[#f6d889]/30 bg-[#f6d889]/10 px-3 py-1 text-xs font-semibold text-[#f6d889]">{ct}</span>
+                      ))
+                    : <span className="text-sm text-white/40">Aucun filtre sélectionné</span>
+                  }
                 </div>
-                <button type="button" onClick={() => openPreferencesModal('availability')} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
-                  Ajuster les horaires
+                <button type="button" onClick={() => openPreferencesModal('contractType')} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
+                  Ajuster les contrats
                 </button>
               </div>
 
@@ -1459,9 +1463,9 @@ function Profil() {
                 <h3 className="mt-1 text-lg font-semibold text-white">
                   {preferencesField === 'status'
                     ? 'Mettre à jour le statut'
-                    : preferencesField === 'availability'
-                      ? 'Ajuster les horaires'
-                      : 'Modifier les lieux'}
+                    : preferencesField === 'contractType'
+                      ? 'Types de contrat recherchés'
+                      : 'Zones géographiques'}
                 </h3>
               </div>
               <button type="button" onClick={closePreferencesModal} className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Fermer</button>
@@ -1489,41 +1493,57 @@ function Profil() {
                 </div>
               ) : null}
 
-              {preferencesField === 'availability' ? (
-                <div className="space-y-3">
-                  {CAREER_AVAILABILITY_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setCareerPreferences((current) => ({ ...current, availability: option.value }))}
-                      className={`w-full rounded-2xl border px-4 py-3 text-left text-sm transition ${careerPreferences.availability === option.value ? 'border-[#f6d889]/50 bg-[#f6d889]/10 text-white' : 'border-white/10 bg-[#0b0d10] text-white/70 hover:border-white/20'}`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
+              {preferencesField === 'contractType' ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {CAREER_CONTRACT_OPTIONS.map((ct) => {
+                    const active = careerPreferences.contractTypes.includes(ct);
+                    return (
+                      <button
+                        key={ct}
+                        type="button"
+                        onClick={() => setCareerPreferences((current) => ({
+                          ...current,
+                          contractTypes: active
+                            ? current.contractTypes.filter((item) => item !== ct)
+                            : [...current.contractTypes, ct],
+                        }))}
+                        className={`rounded-2xl border px-4 py-3 text-center text-sm font-medium transition ${active ? 'border-[#f6d889]/50 bg-[#f6d889]/10 text-white' : 'border-white/10 bg-[#0b0d10] text-white/70 hover:border-white/20'}`}
+                      >
+                        {ct}
+                      </button>
+                    );
+                  })}
                 </div>
               ) : null}
 
               {preferencesField === 'location' ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {CAREER_LOCATION_OPTIONS.map((location) => {
-                    const active = careerPreferences.locations.includes(location);
-                    return (
-                      <button
-                        key={location}
-                        type="button"
-                        onClick={() => setCareerPreferences((current) => ({
-                          ...current,
-                          locations: active
-                            ? current.locations.filter((item) => item !== location)
-                            : [...current.locations, location],
-                        }))}
-                        className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${active ? 'border-[#f6d889]/50 bg-[#f6d889]/10 text-white' : 'border-white/10 bg-[#0b0d10] text-white/70 hover:border-white/20'}`}
-                      >
-                        {location}
-                      </button>
-                    );
-                  })}
+                <div className="max-h-72 overflow-y-auto">
+                  {citiesLoading ? (
+                    <p className="py-6 text-center text-sm text-white/40">Chargement des villes...</p>
+                  ) : availableCities.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-white/40">Aucune ville disponible</p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {availableCities.map((city) => {
+                        const active = careerPreferences.locations.includes(city);
+                        return (
+                          <button
+                            key={city}
+                            type="button"
+                            onClick={() => setCareerPreferences((current) => ({
+                              ...current,
+                              locations: active
+                                ? current.locations.filter((item) => item !== city)
+                                : [...current.locations, city],
+                            }))}
+                            className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${active ? 'border-[#f6d889]/50 bg-[#f6d889]/10 text-white' : 'border-white/10 bg-[#0b0d10] text-white/70 hover:border-white/20'}`}
+                          >
+                            {city}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               ) : null}
 
