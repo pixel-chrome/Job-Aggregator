@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma.js';
+import * as analyticsService from '../services/analyticsService.js';
 
-export const listUsers = async (req: Request, res: Response) => {
+export const listUsers = async (_req: Request, res: Response) => {
   try {
     const users = await prisma.user.findMany({
       select: {
@@ -10,17 +11,13 @@ export const listUsers = async (req: Request, res: Response) => {
         username: true,
         role: true,
         is_active: true,
-          created_at: true,
-          updated_at: true,
+        created_at: true,
+        updated_at: true,
       },
-        orderBy: { created_at: 'desc' },
+      orderBy: { created_at: 'desc' },
     });
 
-    const normalizedUsers = users.map((user) => ({
-      ...user,
-        created_at: user.created_at,
-        updated_at: user.updated_at,
-    }));
+    const normalizedUsers = users.map((user) => ({ ...user }));
 
     return res.status(200).json(normalizedUsers);
   } catch {
@@ -28,7 +25,18 @@ export const listUsers = async (req: Request, res: Response) => {
   }
 };
 
-export const getStats = async (req: Request, res: Response) => {
+export const getCharts = async (_req: Request, res: Response) => {
+  try {
+    const data = await analyticsService.getCharts();
+    return res.status(200).json(data);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[getCharts] error:', msg);
+    return res.status(500).json({ message: msg });
+  }
+};
+
+export const getStats = async (_req: Request, res: Response) => {
   try {
     const userCount = await prisma.user.count();
     const offerCount = await prisma.offer.count();

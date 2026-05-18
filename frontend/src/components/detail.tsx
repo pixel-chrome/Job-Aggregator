@@ -15,6 +15,7 @@ import {
 type DetailProps = {
   selectedOfferId: string | null;
   onHeaderCollapseChange?: (collapsed: boolean) => void;
+  refreshKey?: number;
 };
 
 const formatSalary = (
@@ -52,8 +53,8 @@ const getHighlights = (text: string) =>
     .filter(Boolean)
     .slice(0, 4);
 
-function Detail({ selectedOfferId, onHeaderCollapseChange }: DetailProps) {
-  const { detail, loading, error } = useDetail(selectedOfferId);
+function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailProps) {
+  const { detail, loading, error } = useDetail(selectedOfferId, refreshKey);
   const [animatedPercent, setAnimatedPercent] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
   const [isApplyOpen, setIsApplyOpen] = useState(false);

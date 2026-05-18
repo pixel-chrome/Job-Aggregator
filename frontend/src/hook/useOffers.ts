@@ -207,7 +207,30 @@ export const useOffers = (params?: OfferQueryParams) => {
     return () => window.removeEventListener('career-preferences-updated', handlePreferencesUpdate);
   }, [fetchOffers]);
 
-  return { offers, loading, fetchOffers, hasMore, total };
+  const removeOffer = useCallback((id: string) => {
+    setOffers((prev) => prev.filter((o) => o.id !== id));
+  }, []);
+
+  const patchOffer = useCallback((id: string, patch: { title?: string; company_name?: string; place?: string; contract_type?: string }) => {
+    setOffers((prev) => prev.map((o) => {
+      if (o.id !== id) return o;
+      return {
+        ...o,
+        ...(patch.title !== undefined && { title: patch.title }),
+        ...(patch.company_name !== undefined && {
+          small_company: { ...o.small_company, company_name: patch.company_name },
+        }),
+        ...(patch.place !== undefined && {
+          formatted_places: [{ place: patch.place }, ...(o.formatted_places?.slice(1) ?? [])],
+        }),
+        ...(patch.contract_type !== undefined && {
+          contract_types: [{ contract_type: patch.contract_type }, ...(o.contract_types?.slice(1) ?? [])],
+        }),
+      };
+    }));
+  }, []);
+
+  return { offers, loading, fetchOffers, hasMore, total, removeOffer, patchOffer };
 };
 
 export type UseOffersReturn = ReturnType<typeof useOffers> & { total: number | null };

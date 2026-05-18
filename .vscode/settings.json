@@ -1,8 +1,0 @@
-{
-    "chat.tools.terminal.autoApprove": {
-        "/^cd /home/wallygator/EPITECH/Final/B-YEP-200-MPL-2-1-jobaggregator-5/backend && sqlite3 prisma/dev\\.db 'PRAGMA table_info\\(\"User\"\\);'$/": {
-            "approve": true,
-            "matchCommandLine": true
-        }
-    }
-}

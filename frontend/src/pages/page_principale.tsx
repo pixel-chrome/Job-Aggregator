@@ -15,6 +15,7 @@ function PagePrincipale() {
   const [totalOffers, setTotalOffers] = useState<number | null>(null)
   const [displayedCount, setDisplayedCount] = useState<number | null>(null)
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(false)
+  const [detailRefreshKey, setDetailRefreshKey] = useState(0)
   const [q, setQ] = useState<string | undefined>(undefined)
   const [locationFilter, setLocationFilter] = useState<string[] | undefined>(undefined)
   const [salaryMin, setSalaryMin] = useState<number | null | undefined>(undefined)
@@ -86,6 +87,7 @@ function PagePrincipale() {
                   }}
                   onExperienceSelect={(lvl) => setExperience(lvl)}
                   onSortChange={(s) => setSort(s)}
+                  onOfferUpdated={() => setDetailRefreshKey((k) => k + 1)}
                   onTotal={(t) => setTotalOffers(t)}
                   onDisplayedCount={(c) => setDisplayedCount(c)}
                   onHeaderCollapseChange={(c) => setHeaderCollapsed(c)}
@@ -98,7 +100,7 @@ function PagePrincipale() {
             </div>
             <div className="lg:col-span-7 flex min-h-0">
               <div className="flex w-full flex-col min-h-0">
-                <Detail selectedOfferId={selectedOfferId} onHeaderCollapseChange={(c) => setHeaderCollapsed(c)} />
+                <Detail selectedOfferId={selectedOfferId} onHeaderCollapseChange={(c) => setHeaderCollapsed(c)} refreshKey={detailRefreshKey} />
               </div>
             </div>
           </section>
