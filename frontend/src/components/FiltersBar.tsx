@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { ChevronDown, ArrowUpDown } from "lucide-react";
 
-const filters = ["Date de publication", "Expérience", "Lieu", "Salaire"];
+const filters = ["Date de publication", "Expérience", "Lieu", "Type de contrat", "Salaire"];
 
 type FiltersBarProps = {
   onFilterChange?: (filterIndex: number) => void;
-  onLocationSelect?: (location?: string) => void;
+  onLocationSelect?: (locations?: string[]) => void;
+  onContractChange?: (types?: string[]) => void;
   onSalaryChange?: (min?: number | null, max?: number | null) => void;
   onExperienceSelect?: (level?: string) => void;
   onSortChange?: (sort?: string) => void;
 };
 
 const cities = ['Paris', 'Lyon', 'Marseille', 'Bordeaux'];
+const contractTypes = ['CDI', 'CDD', 'Stage', 'Alternance', 'Intérim', 'Freelance'];
 const experiences = ['Tous', 'Junior', 'Confirmé', 'Senior'];
 
-function FiltersBar({ onFilterChange, onLocationSelect, onSalaryChange, onExperienceSelect, onSortChange }: FiltersBarProps) {
+function FiltersBar({ onFilterChange, onLocationSelect, onContractChange, onSalaryChange, onExperienceSelect, onSortChange }: FiltersBarProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [experience, setExperience] = useState<string>('Tous');
   const [sort, setSort] = useState<string>('Pertinence');
@@ -25,7 +27,9 @@ function FiltersBar({ onFilterChange, onLocationSelect, onSalaryChange, onExperi
   const [tempMin, setTempMin] = useState<number>(MIN_SALARY);
   const [tempMax, setTempMax] = useState<number>(60000);
   const [dateOrder, setDateOrder] = useState<'recent' | 'oldest'>('recent');
-  const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [locationInput, setLocationInput] = useState<string>('');
+  const [selectedContracts, setSelectedContracts] = useState<string[]>([]);
 
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -49,24 +53,55 @@ function FiltersBar({ onFilterChange, onLocationSelect, onSalaryChange, onExperi
             <ChevronDown size={16} className="text-white/40" />
           </button>
           {filter === 'Lieu' && openIndex === index && (
-            <div className="absolute left-0 z-50 mt-2 min-w-[200px] rounded-[12px] border border-white/10 bg-[#15161b] p-1 shadow-[0_0_24px_rgba(216,178,94,0.12)]">
-              {cities.map((c, i) => (
-                <button
-                  key={c}
-                  onClick={() => {
-                    setSelectedLocation(c);
-                    onLocationSelect?.(c);
+            <div className="absolute left-0 z-50 mt-2 min-w-[240px] rounded-[12px] border border-white/10 bg-[#15161b] p-3 shadow-[0_0_24px_rgba(216,178,94,0.12)]">
+              <div className="mb-2">
+                <input value={locationInput} onChange={(e) => setLocationInput(e.target.value)} onKeyDown={(e) => {
+                  if (e.key === 'Enter' && locationInput.trim()) {
+                    const v = locationInput.trim();
+                    if (!selectedLocations.includes(v)) {
+                      const next = [...selectedLocations, v];
+                      setSelectedLocations(next);
+                      onLocationSelect?.(next);
+                    }
+                    setLocationInput('');
                     setOpenIndex(null);
-                  }}
-                  className={
-                    `block w-full text-left px-3 py-2 text-sm transition ${i > 0 ? 'border-t border-white/10' : ''} ` +
-                    `${selectedLocation === c ? 'bg-[#d8b25e]/8 text-white font-semibold' : 'text-white/80 hover:bg-white/5'} ` +
-                    `${i === 0 ? 'rounded-t-[12px]' : ''} ${i === cities.length - 1 ? 'rounded-b-[12px]' : ''}`
                   }
-                >
-                  {c}
-                </button>
-              ))}
+                }} placeholder="Ajouter une ville et appuyer sur Entrée" className="w-full rounded-md border border-white/10 bg-transparent px-3 py-2 text-sm text-white/80" />
+              </div>
+              <div className="flex flex-col gap-1">
+                {cities.map((c, i) => (
+                  <button key={c} onClick={() => {
+                    if (!selectedLocations.includes(c)) {
+                      const next = [...selectedLocations, c];
+                      setSelectedLocations(next);
+                      onLocationSelect?.(next);
+                    }
+                    setOpenIndex(null);
+                  }} className={`block w-full text-left px-3 py-2 text-sm transition ${i > 0 ? 'border-t border-white/10' : ''} ${selectedLocations.includes(c) ? 'bg-[#d8b25e]/8 text-white font-semibold' : 'text-white/80 hover:bg-white/5'} ${i === 0 ? 'rounded-t-[12px]' : ''} ${i === cities.length - 1 ? 'rounded-b-[12px]' : ''}`}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {filter === 'Type de contrat' && openIndex === index && (
+            <div className="absolute left-0 z-50 mt-2 min-w-[220px] rounded-[12px] border border-white/10 bg-[#15161b] p-3 shadow-[0_0_24px_rgba(216,178,94,0.12)]">
+              <div className="flex flex-col gap-2">
+                {contractTypes.map((ct) => (
+                  <label key={ct} className="flex items-center gap-2 px-2 py-1 text-sm">
+                    <input type="checkbox" checked={selectedContracts.includes(ct)} onChange={() => {
+                      const next = selectedContracts.includes(ct) ? selectedContracts.filter(c => c !== ct) : [...selectedContracts, ct];
+                      setSelectedContracts(next);
+                    }} />
+                    <span className="text-white/80">{ct}</span>
+                  </label>
+                ))}
+                <div className="mt-2 flex gap-2">
+                  <button onClick={() => { onContractChange?.(selectedContracts.length ? selectedContracts : undefined); setOpenIndex(null); }} className="rounded-[32px] bg-[#d8b25e] px-3 py-1 text-sm font-semibold text-[#1a1203]">Appliquer</button>
+                  <button onClick={() => { setSelectedContracts([]); onContractChange?.(undefined); setOpenIndex(null); }} className="rounded-[32px] border border-white/10 px-3 py-1 text-sm">Effacer</button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -144,12 +179,19 @@ function FiltersBar({ onFilterChange, onLocationSelect, onSalaryChange, onExperi
 
       {/* Active filters chips */}
       <div className="w-full mt-3 flex flex-wrap items-center gap-3">
-        {selectedLocation && (
-          <div className="inline-flex items-center gap-3 rounded-full bg-white/6 px-4 py-2 text-sm text-white/90">
-            <span>{selectedLocation}</span>
-            <button onClick={() => { setSelectedLocation(null); onLocationSelect?.(undefined); }} className="ml-1 rounded-full bg-white/10 px-2 text-sm">✕</button>
+        {selectedLocations.map((loc) => (
+          <div key={loc} className="inline-flex items-center gap-3 rounded-full bg-white/6 px-4 py-2 text-sm text-white/90">
+            <span>{loc}</span>
+            <button onClick={() => { const next = selectedLocations.filter(l => l !== loc); setSelectedLocations(next); onLocationSelect?.(next.length ? next : undefined); }} className="ml-1 rounded-full bg-white/10 px-2 text-sm">✕</button>
           </div>
-        )}
+        ))}
+
+        {selectedContracts.map((ct) => (
+          <div key={ct} className="inline-flex items-center gap-3 rounded-full bg-white/6 px-4 py-2 text-sm text-white/90">
+            <span>{ct}</span>
+            <button onClick={() => { const next = selectedContracts.filter(c => c !== ct); setSelectedContracts(next); onContractChange?.(next.length ? next : undefined); }} className="ml-1 rounded-full bg-white/10 px-2 text-sm">✕</button>
+          </div>
+        ))}
 
         {experience && experience !== 'Tous' && (
           <div className="inline-flex items-center gap-3 rounded-full bg-white/6 px-4 py-2 text-sm text-white/90">
@@ -173,9 +215,10 @@ function FiltersBar({ onFilterChange, onLocationSelect, onSalaryChange, onExperi
         )}
 
         {/* Clear all button */}
-        {(selectedLocation || (experience && experience !== 'Tous') || salaryMin !== null || salaryMax !== null || (sort && sort !== 'Pertinence')) && (
+        {(selectedLocations.length > 0 || selectedContracts.length > 0 || (experience && experience !== 'Tous') || salaryMin !== null || salaryMax !== null || (sort && sort !== 'Pertinence')) && (
           <button onClick={() => {
-            setSelectedLocation(null);
+            setSelectedLocations([]);
+            setSelectedContracts([]);
             setExperience('Tous');
             setSalaryMin(null);
             setSalaryMax(null);
@@ -184,6 +227,7 @@ function FiltersBar({ onFilterChange, onLocationSelect, onSalaryChange, onExperi
             setSort('Pertinence');
             setDateOrder('recent');
             onLocationSelect?.(undefined);
+            onContractChange?.(undefined);
             onExperienceSelect?.(undefined);
             onSalaryChange?.(null, null);
             onSortChange?.('Pertinence');
