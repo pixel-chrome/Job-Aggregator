@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import PageShell from '../components/PageShell';
 import PdfPreview from '../components/PdfPreview';
 import { useAuth } from '../context/useAuth';
+import useIaMatches from '../hook/useIaMatches';
 
 const API_URL = 'http://localhost:3000';
 
@@ -14,6 +15,9 @@ function Ia() {
   const [templateHtml, setTemplateHtml] = useState<string | null>(null);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [sampleUrl, setSampleUrl] = useState<string | null>(null);
+  const { profile, matches, loading: matchesLoading, autoApply } = useIaMatches();
+  const [applying, setApplying] = useState(false);
+  const [applyResults, setApplyResults] = useState<{ offerId: string; ok: boolean; error?: string }[] | null>(null);
 
   useEffect(() => {
     if (downloadUrl) {
@@ -120,8 +124,11 @@ function Ia() {
         <div className="w-full max-w-5xl rounded-2xl border border-white/10 bg-[#111217]/80 p-10 text-center shadow-[0_0_40px_rgba(88,166,255,0.12)]">
           <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">CV IA</p>
           <h3 className="mt-3 text-2xl font-semibold text-white">Générer mon CV personnalisé</h3>
-          <p className="mt-3 text-sm text-white/60">
+          <p className="mt-2 text-sm text-white/60">
             L’IA utilise les informations de ton profil (compétences, expériences, email) pour produire un PDF prêt à envoyer.
+            {profile && (
+              <span className="block mt-2 text-xs text-white/40">Profil: {profile.username ?? profile.email}</span>
+            )}
           </p>
 
           {!token && (
@@ -192,6 +199,56 @@ function Ia() {
               />
             </div>
           )}
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-[#111217]/80 p-6 text-left shadow-[0_0_30px_rgba(216,178,94,0.08)]">
+          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Matching</p>
+          <h4 className="mt-2 text-lg font-semibold text-white">Offres correspondant à mon profil</h4>
+          <p className="mt-2 text-sm text-white/60">L'IA propose des offres triées selon ton profil. Tu peux postuler automatiquement sur les meilleures correspondances.</p>
+
+          <div className="mt-4">
+            {matchesLoading ? (
+              <div className="text-sm text-white/60">Chargement des correspondances...</div>
+            ) : (
+              <ul className="space-y-3">
+                {matches.slice(0, 6).map((m) => (
+                  <li key={m.offer.id} className="flex items-center justify-between rounded-xl border border-white/5 px-3 py-2">
+                    <div className="text-sm">
+                      <div className="font-semibold">{m.offer.title}</div>
+                      <div className="text-xs text-white/50">{m.offer.company_name} • {m.offer.location ?? m.offer.formatted_places?.[0]?.place}</div>
+                    </div>
+                    <div className="text-xs text-white/40">Score: {m.score}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="mt-4 flex items-center gap-3">
+            <button
+              disabled={applying || matchesLoading || !(matches && matches.length > 0)}
+              onClick={async () => {
+                setApplying(true);
+                setApplyResults(null);
+                try {
+                  const res = await autoApply({ max: 10 });
+                  setApplyResults(res);
+                } catch (err) {
+                  setApplyResults([{ offerId: 'error', ok: false, error: err instanceof Error ? err.message : 'Erreur' }]);
+                } finally {
+                  setApplying(false);
+                }
+              }}
+              className="rounded-full border border-[#58A6FF]/50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-[#58A6FF] transition hover:bg-[#58A6FF] hover:text-[#0b0d10] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {applying ? 'Candidature en cours...' : 'Postuler automatiquement'}
+            </button>
+
+            {applyResults && (
+              <div className="text-sm text-white/60">
+                {applyResults.length === 0 ? 'Aucune candidature envoyée' : `${applyResults.filter(r => r.ok).length} envoyées, ${applyResults.filter(r => !r.ok).length} échouées`}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#111217]/80 p-6 text-left shadow-[0_0_30px_rgba(216,178,94,0.08)]">
