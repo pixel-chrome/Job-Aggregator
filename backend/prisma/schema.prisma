@@ -40,6 +40,11 @@ model User {
   locked_until   DateTime?
   avatar_url     String?
   banner_url     String?
+  phone          String?     @db.VarChar(32)
+  language       String?     @db.VarChar(16)
+  bio            String?     @db.Text
+  website        String?     @db.VarChar(512)
+  location       String?     @db.VarChar(255)
   created_at     DateTime     @default(now())
   updated_at     DateTime     @updatedAt
   saved_offers   SavedOffer[]

@@ -21,6 +21,11 @@ type ProfileUser = {
   professional_status: string;
   avatar_url: string | null;
   banner_url: string | null;
+  phone: string | null;
+  language: string | null;
+  bio: string | null;
+  website: string | null;
+  location: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -189,6 +194,9 @@ function Profil() {
   const [editFormData, setEditFormData] = useState({ username: '', email: '', professional_status: '' });
   const [editErrors, setEditErrors] = useState<{ username?: string; email?: string }>({});
   const [editSaving, setEditSaving] = useState(false);
+  const [aboutModalOpen, setAboutModalOpen] = useState(false);
+  const [aboutForm, setAboutForm] = useState({ bio: '', website: '', location: '' });
+  const [aboutSaving, setAboutSaving] = useState(false);
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [experiencesModalOpen, setExperiencesModalOpen] = useState(false);
   const [experienceForm, setExperienceForm] = useState<Experience | null>(null);
@@ -542,6 +550,57 @@ function Profil() {
   const closeEditModal = () => {
     setEditModalOpen(false);
     setEditErrors({});
+  };
+
+  const openAboutModal = () => {
+    if (!profile) return;
+    setAboutForm({
+      bio: profile.bio ?? '',
+      website: profile.website ?? '',
+      location: profile.location ?? '',
+    });
+    setMessage(null);
+    setAboutModalOpen(true);
+  };
+
+  const closeAboutModal = () => setAboutModalOpen(false);
+
+  const handleSaveAbout = async () => {
+    if (!token || !profile) {
+      setMessage('Authentification requise');
+      return;
+    }
+
+    setAboutSaving(true);
+    setMessage(null);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          bio: aboutForm.bio.trim() ? aboutForm.bio.trim() : null,
+          website: aboutForm.website.trim() ? aboutForm.website.trim() : null,
+          location: aboutForm.location.trim() ? aboutForm.location.trim() : null,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Mise à jour impossible');
+      }
+
+      setProfile(data);
+      setMessage('Profil mis à jour.');
+      setAboutModalOpen(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Mise à jour impossible');
+    } finally {
+      setAboutSaving(false);
+    }
   };
 
   const openSkillsModal = async () => {
@@ -902,9 +961,13 @@ function Profil() {
                   skills: userSkills.length > 0,
                   location: careerPreferences.locations.length > 0,
                   availability: careerPreferences.contractTypes.length > 0,
+                  bio: Boolean(profile?.bio),
+                  website: Boolean(profile?.website),
+                  residence: Boolean(profile?.location),
                 };
+                const totalItems = Object.keys(completion).length;
                 const completedCount = Object.values(completion).filter(Boolean).length;
-                const pct = Math.round((completedCount / 8) * 100);
+                const pct = Math.round((completedCount / totalItems) * 100);
                 const tag = (label: string, done: boolean) => (
                   <span
                     key={label}
@@ -939,6 +1002,12 @@ function Profil() {
                       {tag('Compétences', completion.skills)}
                       {tag('Localisation', completion.location)}
                       {tag('Disponibilités', completion.availability)}
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap gap-3 text-[0.7rem] text-white/55">
+                      {tag('Description', completion.bio)}
+                      {tag('Lien', completion.website)}
+                      {tag('Lieu de résidence', completion.residence)}
                     </div>
 
                     {message ? <p className="mt-4 text-sm text-[#f6d889]">{message}</p> : null}
@@ -980,6 +1049,47 @@ function Profil() {
               </div>
               <button type="button" onClick={openEditModal} className="mt-5 w-full rounded-xl border border-[#d8b25e]/40 px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#f6d889] transition hover:bg-[#f6d889] hover:text-[#141518]">
                 Modifier les informations publiques
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-[#111217]/80 p-6 shadow-[0_0_30px_rgba(216,178,94,0.08)]">
+              <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">À propos</p>
+              <h3 className="mt-2 text-lg font-semibold text-white">Présentation</h3>
+              <div className="mt-3 space-y-3 text-sm text-white/60">
+                <div>
+                  <p className="text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-white/35">Description</p>
+                  {profile?.bio ? (
+                    <p className="mt-1 whitespace-pre-wrap text-white/75">{profile.bio}</p>
+                  ) : (
+                    <p className="mt-1 text-white/40">Aucune description ajoutée</p>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span>Lien</span>
+                  {profile?.website ? (
+                    <a
+                      href={profile.website}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="truncate text-[#f6d889] hover:underline"
+                    >
+                      {profile.website}
+                    </a>
+                  ) : (
+                    <span className="text-white/40">—</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span>Lieu de résidence</span>
+                  <span className="text-white/75">{profile?.location ?? '—'}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={openAboutModal}
+                className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white"
+              >
+                Modifier la présentation
               </button>
             </div>
 
@@ -1339,6 +1449,96 @@ function Profil() {
                 className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518] transition hover:bg-[#ffe59d] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {editSaving ? 'Enregistrement...' : 'Enregistrer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {aboutModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm">
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111217] shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div>
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Présentation</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">Description, lien et lieu</h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeAboutModal}
+                disabled={aboutSaving}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Fermer
+              </button>
+            </div>
+
+            <div className="space-y-5 px-6 py-6">
+              <div className="space-y-2">
+                <label htmlFor="bio" className="block text-sm font-semibold text-white/70">
+                  Description
+                </label>
+                <textarea
+                  id="bio"
+                  value={aboutForm.bio}
+                  onChange={(e) => setAboutForm((prev) => ({ ...prev, bio: e.target.value }))}
+                  rows={4}
+                  maxLength={1000}
+                  placeholder="Quelques lignes pour te présenter..."
+                  className="w-full resize-y rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  disabled={aboutSaving}
+                />
+                <p className="text-xs text-white/40">{aboutForm.bio.length}/1000</p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="website" className="block text-sm font-semibold text-white/70">
+                  Lien (portfolio, GitHub, LinkedIn...)
+                </label>
+                <input
+                  type="url"
+                  id="website"
+                  value={aboutForm.website}
+                  onChange={(e) => setAboutForm((prev) => ({ ...prev, website: e.target.value }))}
+                  placeholder="https://exemple.com"
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  disabled={aboutSaving}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="residence" className="block text-sm font-semibold text-white/70">
+                  Lieu de résidence
+                </label>
+                <input
+                  type="text"
+                  id="residence"
+                  value={aboutForm.location}
+                  onChange={(e) => setAboutForm((prev) => ({ ...prev, location: e.target.value }))}
+                  placeholder="Paris, France"
+                  maxLength={255}
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  disabled={aboutSaving}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 border-t border-white/10 px-6 py-4">
+              <button
+                type="button"
+                onClick={closeAboutModal}
+                disabled={aboutSaving}
+                className="flex-1 rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveAbout()}
+                disabled={aboutSaving}
+                className="flex-1 rounded-xl border border-[#d8b25e]/40 bg-[#f6d889] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-[#141518] transition hover:bg-[#ffe59d] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {aboutSaving ? 'Enregistrement...' : 'Enregistrer'}
               </button>
             </div>
           </div>

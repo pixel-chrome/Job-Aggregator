@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sun, ArrowRight, Mail, Lock, Sparkles, Zap, Users, Award } from 'lucide-react';
+import { Sun, ArrowRight, Mail, Lock, Sparkles, Zap, Users, Award, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
+
+const API_URL = 'http://localhost:3000';
+
+type FeedbackKind = 'success' | 'error';
+type Feedback = { kind: FeedbackKind; title: string; message: string } | null;
 
 type AuthMode = 'login' | 'register';
 
@@ -30,7 +35,23 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
   const [activeTab, setActiveTab] = useState<AuthMode>(mode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [stats, setStats] = useState<{ offers: number; users: number; companies: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_URL}/api/analytics/public-stats`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setStats(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setActiveTab(mode);
@@ -239,11 +260,14 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
 
     const endpoint = activeTab === 'register' ? '/api/auth/register' : '/api/auth/login';
+    setSubmitting(true);
+    setFeedback(null);
 
     try {
-      const response = await fetch(`http://localhost:3000${endpoint}`, {
+      const response = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -252,22 +276,40 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
       const data = await response.json();
 
       if (!response.ok) {
-        alert(`❌ Erreur: ${data.message || 'Une erreur est survenue'}`);
+        setFeedback({
+          kind: 'error',
+          title: 'Authentification refusée',
+          message: data.message || 'Une erreur est survenue.',
+        });
         return;
       }
 
-      if (activeTab === 'register') {
-        alert('✅ COMPTE CRÉÉ !');
-        setSession(data.token, data.user?.role);
-        navigate('/');
-      } else {
-        alert('✅ AUTHENTIFIÉ');
-        setSession(data.token, data.user?.role);
-        navigate('/');
-      }
+      setSession(data.token, data.user?.role);
+      setFeedback({
+        kind: 'success',
+        title: activeTab === 'register' ? 'Compte créé' : 'Connexion réussie',
+        message:
+          activeTab === 'register'
+            ? 'Bienvenue sur Indeed. Préparation de votre espace...'
+            : 'Authentification confirmée. Redirection en cours...',
+      });
+      window.setTimeout(() => navigate('/'), 900);
     } catch {
-      alert('📡 Serveur hors ligne. Vérifie le backend.');
+      setFeedback({
+        kind: 'error',
+        title: 'Serveur indisponible',
+        message: 'Impossible de contacter le service. Vérifiez votre connexion.',
+      });
+    } finally {
+      setSubmitting(false);
     }
+  };
+
+  const formatCount = (value: number | null | undefined, fallback: string) => {
+    if (typeof value !== 'number' || Number.isNaN(value)) return fallback;
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M+`;
+    if (value >= 1_000) return `${(value / 1_000).toFixed(value % 1_000 === 0 ? 0 : 1)}K+`;
+    return `${value}`;
   };
 
   return (
@@ -307,7 +349,7 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
               <div className="flex items-start gap-3">
                 <Sparkles className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
-                  <p className="text-lg font-semibold text-white">12K+</p>
+                  <p className="text-lg font-semibold text-white">{formatCount(stats?.offers, '—')}</p>
                   <p className="mt-0.5 text-xs text-white/50">Offres disponibles</p>
                 </div>
               </div>
@@ -315,23 +357,23 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
               <div className="flex items-start gap-3">
                 <Zap className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
-                  <p className="text-lg font-semibold text-white">95%</p>
-                  <p className="mt-0.5 text-xs text-white/50">Match IA intelligent</p>
+                  <p className="text-lg font-semibold text-white">IA</p>
+                  <p className="mt-0.5 text-xs text-white/50">Matching intelligent</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <Users className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
-                  <p className="text-lg font-semibold text-white">1M+</p>
-                  <p className="mt-0.5 text-xs text-white/50">Candidats déjà placés</p>
+                  <p className="text-lg font-semibold text-white">{formatCount(stats?.users, '—')}</p>
+                  <p className="mt-0.5 text-xs text-white/50">Candidats inscrits</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <Award className="mt-0.5 h-5 w-5 text-[#F6D889]" />
                 <div>
-                  <p className="text-lg font-semibold text-white">Top</p>
+                  <p className="text-lg font-semibold text-white">{formatCount(stats?.companies, '—')}</p>
                   <p className="mt-0.5 text-xs text-white/50">Entreprises partenaires</p>
                 </div>
               </div>
@@ -420,10 +462,11 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
 
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-[#F6D889] py-3 font-medium text-[#0a0a0a] transition-colors hover:bg-[#E8C76D] flex items-center justify-center gap-2"
+                  disabled={submitting}
+                  className="w-full rounded-lg bg-[#F6D889] py-3 font-medium text-[#0a0a0a] transition-colors hover:bg-[#E8C76D] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {activeTab === 'login' ? 'Se connecter' : "S'inscrire"}
-                  <ArrowRight className="h-4 w-4" />
+                  {submitting ? 'Veuillez patienter...' : activeTab === 'login' ? 'Se connecter' : "S'inscrire"}
+                  {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
               </form>
 
@@ -452,6 +495,46 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
       <div className="relative z-10 px-6 py-4 lg:px-8">
         <p className="text-xs text-white/30">© 2024 Indeed. All rights reserved.</p>
       </div>
+
+      {feedback ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#111111]/95 shadow-[0_30px_120px_rgba(0,0,0,0.55)]">
+            <div className={`flex items-start gap-4 px-6 py-5 ${feedback.kind === 'success' ? 'border-b border-[#F6D889]/20' : 'border-b border-red-500/20'}`}>
+              <div className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${feedback.kind === 'success' ? 'border-[#F6D889]/40 bg-[#F6D889]/10 text-[#F6D889]' : 'border-red-500/40 bg-red-500/10 text-red-400'}`}>
+                {feedback.kind === 'success' ? <CheckCircle2 className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
+              </div>
+              <div className="flex-1">
+                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">
+                  {feedback.kind === 'success' ? 'Succès' : 'Erreur'}
+                </p>
+                <h3 className="mt-1 text-lg font-semibold text-white">{feedback.title}</h3>
+                <p className="mt-2 text-sm text-white/60">{feedback.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                aria-label="Fermer"
+                className="shrink-0 rounded-lg border border-white/10 bg-white/5 p-2 text-white/60 transition hover:border-white/20 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex justify-end px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                className={`rounded-lg px-5 py-2.5 text-sm font-medium transition-colors ${
+                  feedback.kind === 'success'
+                    ? 'bg-[#F6D889] text-[#0a0a0a] hover:bg-[#E8C76D]'
+                    : 'border border-white/10 bg-[#1a1a1a] text-white/80 hover:border-white/20 hover:text-white'
+                }`}
+              >
+                {feedback.kind === 'success' ? 'Continuer' : 'Fermer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

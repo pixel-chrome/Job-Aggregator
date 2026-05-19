@@ -435,14 +435,38 @@ const ExploreMetiers = () => {
   );
 };
 
+const API_URL = 'http://localhost:3000';
+
+const formatStat = (value: number | null | undefined, fallback: string) => {
+  if (typeof value !== 'number' || Number.isNaN(value)) return fallback;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M+`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(value % 1_000 === 0 ? 0 : 1)}K+`;
+  return `${value}`;
+};
+
 export default function Landing() {
   const [mounted, setMounted] = useState(false);
+  const [stats, setStats] = useState<{ offers: number; users: number; companies: number } | null>(null);
 
   useEffect(() => {
     setMounted(true);
+    let cancelled = false;
+    fetch(`${API_URL}/api/analytics/public-stats`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setStats(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (!mounted) return null;
+
+  const offersValue = formatStat(stats?.offers, '—');
+  const usersValue = formatStat(stats?.users, '—');
+  const companiesValue = formatStat(stats?.companies, '—');
 
   return (
     <div className="relative min-h-screen bg-[#0a0a0a] text-white overflow-hidden">
@@ -479,15 +503,15 @@ export default function Landing() {
                 <div className="absolute" style={{ top: '140px', right: '25%' }}>
                   <StatBadge
                     icon={RefreshCw}
-                    value="12K+"
+                    value={offersValue}
                     label="Offres en ligne"
                   />
                 </div>
                 <div className="absolute" style={{ top: '240px', right: '12%' }}>
                   <StatBadge
                     icon={Sparkles}
-                    value="95%"
-                    label="Match IA"
+                    value="IA"
+                    label="Matching intelligent"
                   />
                 </div>
                 <div className="absolute" style={{ top: '400px', right: '5%' }}>
@@ -496,7 +520,7 @@ export default function Landing() {
                       <Trophy size={18} className="text-[#d4a574]" />
                     </div>
                     <div>
-                      <div className="text-white font-bold text-lg">Top</div>
+                      <div className="text-white font-bold text-lg">{companiesValue}</div>
                       <div className="text-gray-400 text-xs">Entreprises</div>
                     </div>
                   </div>
@@ -507,20 +531,20 @@ export default function Landing() {
               <div className="lg:hidden mt-8 flex flex-wrap gap-3 justify-start">
                 <StatBadge
                   icon={RefreshCw}
-                  value="12K+"
+                  value={offersValue}
                   label="Offres en ligne"
                 />
                 <StatBadge
                   icon={Sparkles}
-                  value="95%"
-                  label="Match IA"
+                  value="IA"
+                  label="Matching intelligent"
                 />
                 <div className="flex items-center gap-3 bg-[#1a1a1a]/90 backdrop-blur-sm border border-[#333] rounded-xl px-4 py-3">
                   <div className="w-10 h-10 rounded-full bg-[#2a2a2a] flex items-center justify-center shrink-0">
                     <Trophy size={18} className="text-[#d4a574]" />
                   </div>
                   <div>
-                    <div className="text-white font-bold text-lg">Top</div>
+                    <div className="text-white font-bold text-lg">{companiesValue}</div>
                     <div className="text-gray-400 text-xs">Entreprises</div>
                   </div>
                 </div>
@@ -531,25 +555,25 @@ export default function Landing() {
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
               <StatCard
                 icon={Zap}
-                value="12K+"
+                value={offersValue}
                 title="Offres tech disponibles"
                 description="Mises à jour chaque jour"
               />
               <StatCard
                 icon={Sparkles}
-                value="95%"
-                title="Match IA intelligent"
+                value="IA"
+                title="Matching intelligent"
                 description="Des recommandations qui vous correspondent"
               />
               <StatCard
                 icon={Users}
-                value="1M+"
-                title="Candidats déjà placés"
+                value={usersValue}
+                title="Candidats inscrits"
                 description="Rejoignez une communauté tech ambitieuse"
               />
               <StatCard
                 icon={Shield}
-                value="Top"
+                value={companiesValue}
                 title="Entreprises partenaires"
                 description="Travaillez avec les meilleurs dans votre domaine"
               />

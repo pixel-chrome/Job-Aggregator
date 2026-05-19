@@ -20,6 +20,11 @@ const publicUserSelect = {
     professional_status: true,
     avatar_url: true,
     banner_url: true,
+    phone: true,
+    language: true,
+    bio: true,
+    website: true,
+    location: true,
     created_at: true,
     updated_at: true,
 } as const;
@@ -132,6 +137,62 @@ type ProfilePatch = {
     username?: string;
     email?: string;
     professional_status?: string;
+    phone?: string | null;
+    language?: string | null;
+    bio?: string | null;
+    website?: string | null;
+    location?: string | null;
+};
+
+const sanitizeOptionalString = (
+    value: string | null | undefined,
+    fieldName: string,
+    maxLength: number,
+): string | null => {
+    if (value === null) return null;
+    if (typeof value !== 'string') {
+        throw new Error(`${fieldName} invalide`);
+    }
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (trimmed.length > maxLength) {
+        throw new Error(`${fieldName} trop long (max ${maxLength} caractères)`);
+    }
+    return trimmed;
+};
+
+const validatePhone = (value: string | null | undefined): string | null => {
+    const trimmed = sanitizeOptionalString(value, 'Numéro de téléphone', 32);
+    if (trimmed === null) return null;
+    if (!/^[+\d][\d\s().\-]{5,}$/.test(trimmed)) {
+        throw new Error('Numéro de téléphone invalide');
+    }
+    return trimmed;
+};
+
+const validateWebsite = (value: string | null | undefined): string | null => {
+    const trimmed = sanitizeOptionalString(value, 'Lien', 512);
+    if (trimmed === null) return null;
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+        // eslint-disable-next-line no-new
+        new URL(withProtocol);
+    } catch {
+        throw new Error('Lien invalide');
+    }
+    return withProtocol;
+};
+
+const ALLOWED_LANGUAGES = new Set(['fr', 'en', 'es', 'de', 'it', 'pt']);
+
+const validateLanguage = (value: string | null | undefined): string | null => {
+    const trimmed = sanitizeOptionalString(value, 'Langue', 16);
+    if (trimmed === null) return null;
+    const lower = trimmed.toLowerCase();
+    if (!ALLOWED_LANGUAGES.has(lower)) {
+        throw new Error('Langue non prise en charge');
+    }
+    return lower;
 };
 
 const validateEmail = (email: string): string => {
@@ -211,7 +272,27 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
         const validatedStatus = validateProfessionalStatus(profilePatch.professional_status);
         data.professional_status = validatedStatus;
     }
-    
+
+    if (profilePatch.phone !== undefined) {
+        data.phone = validatePhone(profilePatch.phone);
+    }
+
+    if (profilePatch.language !== undefined) {
+        data.language = validateLanguage(profilePatch.language);
+    }
+
+    if (profilePatch.bio !== undefined) {
+        data.bio = sanitizeOptionalString(profilePatch.bio, 'Description', 1000);
+    }
+
+    if (profilePatch.website !== undefined) {
+        data.website = validateWebsite(profilePatch.website);
+    }
+
+    if (profilePatch.location !== undefined) {
+        data.location = sanitizeOptionalString(profilePatch.location, 'Localisation', 255);
+    }
+
     if (Object.keys(data).length === 0) {
         throw new Error('Aucune modification à appliquer');
     }
