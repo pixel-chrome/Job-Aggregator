@@ -1,7 +1,7 @@
 import { useRef, useCallback } from "react";
 import CardOffer from "./card-offer";
 import FiltersBar from "./FiltersBar";
-import { useOffers } from "../hook/useOffers";
+import { useOffers, type OfferApiItem } from "../hook/useOffers";
 
 import type { OfferQueryParams } from "../hook/useOffers";
 
@@ -24,7 +24,7 @@ type OffersProps = {
 };
 
 function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange, params, onFilterChange, onLocationSelect, onContractChange, onSalaryChange, onExperienceSelect, onSortChange, onOfferUpdated }: OffersProps) {
-  const { offers, loading, fetchOffers, hasMore, total, removeOffer, patchOffer } = useOffers(params) as any;
+  const { offers, loading, fetchOffers, hasMore, total, removeOffer, patchOffer } = useOffers(params);
 
   // notify parent about total when first available
   if (typeof onTotal === 'function' && total !== null) {
@@ -57,7 +57,7 @@ function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDispl
     <section className="flex h-full w-full flex-col gap-5">
   <FiltersBar onFilterChange={onFilterChange} onLocationSelect={onLocationSelect} onContractChange={onContractChange} onSalaryChange={onSalaryChange} onExperienceSelect={onExperienceSelect} onSortChange={onSortChange} />
   <div ref={listRef} onScroll={handleScroll} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
-  {offers.map((offer: any) => (
+  {offers.map((offer: OfferApiItem) => (
           <CardOffer
             key={offer.id}
             {...offer}
