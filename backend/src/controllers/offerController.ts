@@ -1,6 +1,36 @@
 import { Request, Response } from "express";
 import * as offerService from "../services/offerService.js";
 
+export const deleteOffer = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    await offerService.deleteOffer(id);
+    res.status(204).send();
+  } catch (error) {
+    res.status(500).json({ error: "Impossible de supprimer l'offre" });
+  }
+};
+
+export const updateOffer = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { title, description_preview, company_name, contract_type, place, salary_min, salary_max, accept_remote } = req.body as {
+      title?: string;
+      description_preview?: string;
+      company_name?: string;
+      contract_type?: string;
+      place?: string;
+      salary_min?: number | null;
+      salary_max?: number | null;
+      accept_remote?: string;
+    };
+    await offerService.updateOffer(id, { title, description_preview, company_name, contract_type, place, salary_min, salary_max, accept_remote });
+    res.status(200).json({ message: 'Offre mise à jour' });
+  } catch (error) {
+    res.status(500).json({ error: "Impossible de modifier l'offre" });
+  }
+};
+
 export const listCities = async (_req: Request, res: Response) => {
   try {
     const cities = await offerService.getAvailableCities();

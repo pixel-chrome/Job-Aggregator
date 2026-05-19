@@ -215,7 +215,7 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
     if (Object.keys(data).length === 0) {
         throw new Error('Aucune modification à appliquer');
     }
-    
+
     return prisma.user.update({
         where: { id: userId },
         data,
@@ -223,3 +223,15 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
     });
 };
 
+export const changePassword = async (userId: number, currentPassword: string, newPassword: string) => {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new Error('Utilisateur introuvable');
+
+    const isValid = await argon2.verify(user.password_hash, currentPassword);
+    if (!isValid) throw new Error('Mot de passe actuel incorrect');
+
+    if (newPassword.length < 8) throw new Error('Le nouveau mot de passe doit contenir au moins 8 caractères');
+
+    const password_hash = await argon2.hash(newPassword);
+    await prisma.user.update({ where: { id: userId }, data: { password_hash } });
+};

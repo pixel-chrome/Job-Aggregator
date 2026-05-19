@@ -1,5 +1,99 @@
 import { prisma } from '../utils/prisma.js';
 
+export const getCharts = async () => {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now);
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  const twelveMonthsAgo = new Date(now);
+  twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
+
+  const [savedRaw, applicationsRaw, contractRaw, citiesRaw, publishedRaw, usersRaw] = await Promise.all([
+    // Sauvegardes par jour (30j)
+    prisma.savedOffer.findMany({
+      where: { saved_at: { gte: thirtyDaysAgo } },
+      select: { saved_at: true },
+    }),
+    // Candidatures par jour (30j)
+    prisma.application.findMany({
+      where: { created_at: { gte: thirtyDaysAgo } },
+      select: { created_at: true },
+    }),
+    // Distribution types de contrat
+    prisma.offerContractType.groupBy({
+      by: ['contract_type'],
+      _count: { contract_type: true },
+      orderBy: { _count: { contract_type: 'desc' } },
+      take: 8,
+    }),
+    // Top villes
+    prisma.offerFormattedPlace.groupBy({
+      by: ['place'],
+      _count: { place: true },
+      orderBy: { _count: { place: 'desc' } },
+      take: 10,
+    }),
+    // Offres publiées par mois (12 mois)
+    prisma.offer.findMany({
+      where: { published_at: { gte: twelveMonthsAgo } },
+      select: { published_at: true },
+    }),
+    // Inscriptions utilisateurs par mois (12 mois) — raw pour éviter conflit schema
+    prisma.$queryRaw<{ month: string; count: bigint }[]>`
+      SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, COUNT(*) AS count
+      FROM User
+      WHERE created_at >= ${twelveMonthsAgo}
+      GROUP BY month
+      ORDER BY month ASC
+    `,
+  ]);
+
+  const toDateKey = (d: Date) => d.toISOString().slice(0, 10);
+  const toMonthKey = (d: Date) => d.toISOString().slice(0, 7);
+
+  // Build 30-day buckets
+  const savedMap: Record<string, number> = {};
+  const appsMap: Record<string, number> = {};
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const k = toDateKey(d);
+    savedMap[k] = 0;
+    appsMap[k] = 0;
+  }
+  savedRaw.forEach((s) => { const k = toDateKey(s.saved_at); if (k in savedMap) savedMap[k]++; });
+  applicationsRaw.forEach((a) => { const k = toDateKey(a.created_at); if (k in appsMap) appsMap[k]++; });
+
+  // Build 12-month buckets
+  const offersMap: Record<string, number> = {};
+  const usersMap: Record<string, number> = {};
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now);
+    d.setMonth(d.getMonth() - i);
+    const k = toMonthKey(d);
+    offersMap[k] = 0;
+    usersMap[k] = 0;
+  }
+  publishedRaw.forEach((o) => { const k = toMonthKey(o.published_at); if (k in offersMap) offersMap[k]++; });
+  usersRaw.forEach((u) => { if (u.month in usersMap) usersMap[u.month] = Number(u.count); });
+
+  const CONTRACT_LABELS: Record<string, string> = {
+    permanent: 'CDI', fixedTerm: 'CDD', internship: 'Stage',
+    apprenticeship: 'Alternance', partTime: 'Temps partiel', freelance: 'Freelance',
+  };
+
+  return {
+    savedPerDay: Object.entries(savedMap).map(([date, count]) => ({ date: date.slice(5), count })),
+    applicationsPerDay: Object.entries(appsMap).map(([date, count]) => ({ date: date.slice(5), count })),
+    contractTypes: contractRaw.map((r) => ({
+      type: CONTRACT_LABELS[r.contract_type] ?? r.contract_type,
+      count: r._count.contract_type,
+    })),
+    topCities: citiesRaw.map((r) => ({ city: r.place, count: r._count.place })),
+    offersPerMonth: Object.entries(offersMap).map(([month, count]) => ({ month: month.slice(5), count })),
+    usersPerMonth: Object.entries(usersMap).map(([month, count]) => ({ month: month.slice(5), count })),
+  };
+};
+
 export const getAllUsers = async () => {
   return prisma.user.findMany({
     select: {

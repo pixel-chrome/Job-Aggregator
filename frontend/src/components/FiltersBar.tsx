@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ArrowUpDown } from "lucide-react";
 
 const filters = ["Date de publication", "Expérience", "Lieu", "Type de contrat", "Salaire"];
@@ -12,12 +12,29 @@ type FiltersBarProps = {
   onSortChange?: (sort?: string) => void;
 };
 
-const cities = ['Paris', 'Lyon', 'Marseille', 'Bordeaux'];
-const contractTypes = ['CDI', 'CDD', 'Stage', 'Alternance', 'Intérim', 'Freelance'];
+const contractTypes = ['CDI', 'CDD', 'Stage', 'Alternance', 'Temps partiel', 'Freelance'];
+
+const CONTRACT_TYPE_TO_DB: Record<string, string> = {
+  'CDI': 'permanent',
+  'CDD': 'fixedTerm',
+  'Stage': 'internship',
+  'Alternance': 'apprenticeship',
+  'Temps partiel': 'partTime',
+  'Freelance': 'freelance',
+};
 const experiences = ['Tous', 'Junior', 'Confirmé', 'Senior'];
+const API_URL = 'http://localhost:3000';
 
 function FiltersBar({ onFilterChange, onLocationSelect, onContractChange, onSalaryChange, onExperienceSelect, onSortChange }: FiltersBarProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [availableCities, setAvailableCities] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/offers/cities`)
+      .then((r) => r.json())
+      .then((data) => setAvailableCities(data.cities ?? []))
+      .catch(() => setAvailableCities([]));
+  }, []);
   const [experience, setExperience] = useState<string>('Tous');
   const [sort, setSort] = useState<string>('Pertinence');
   const MIN_SALARY = 0;
@@ -38,9 +55,7 @@ function FiltersBar({ onFilterChange, onLocationSelect, onContractChange, onSala
           <button
             onClick={() => {
               onFilterChange?.(index);
-              if (["Lieu", "Salaire", "Expérience", "Date de publication"].includes(filter)) {
-                setOpenIndex((cur) => (cur === index ? null : index));
-              }
+              setOpenIndex((cur) => (cur === index ? null : index));
             }}
             className={`inline-flex items-center gap-3 rounded-full border px-4 py-2 text-sm font-semibold transition border-white/10 bg-[#14161b] text-white/70 hover:border-white/20 hover:text-white`}
           >
@@ -66,10 +81,13 @@ function FiltersBar({ onFilterChange, onLocationSelect, onContractChange, onSala
                     setLocationInput('');
                     setOpenIndex(null);
                   }
-                }} placeholder="Ajouter une ville et appuyer sur Entrée" className="w-full rounded-md border border-white/10 bg-transparent px-3 py-2 text-sm text-white/80" />
+                }} placeholder="Rechercher une ville..." className="w-full rounded-md border border-white/10 bg-transparent px-3 py-2 text-sm text-white/80" />
               </div>
-              <div className="flex flex-col gap-1">
-                {cities.map((c, i) => (
+              <div className="flex flex-col gap-1 max-h-60 overflow-y-auto">
+                {(locationInput.trim()
+                  ? availableCities.filter((c) => c.toLowerCase().includes(locationInput.toLowerCase()))
+                  : availableCities
+                ).map((c, i, arr) => (
                   <button key={c} onClick={() => {
                     if (!selectedLocations.includes(c)) {
                       const next = [...selectedLocations, c];
@@ -77,7 +95,7 @@ function FiltersBar({ onFilterChange, onLocationSelect, onContractChange, onSala
                       onLocationSelect?.(next);
                     }
                     setOpenIndex(null);
-                  }} className={`block w-full text-left px-3 py-2 text-sm transition ${i > 0 ? 'border-t border-white/10' : ''} ${selectedLocations.includes(c) ? 'bg-[#d8b25e]/8 text-white font-semibold' : 'text-white/80 hover:bg-white/5'} ${i === 0 ? 'rounded-t-[12px]' : ''} ${i === cities.length - 1 ? 'rounded-b-[12px]' : ''}`}>
+                  }} className={`block w-full text-left px-3 py-2 text-sm transition ${i > 0 ? 'border-t border-white/10' : ''} ${selectedLocations.includes(c) ? 'bg-[#d8b25e]/8 text-white font-semibold' : 'text-white/80 hover:bg-white/5'} ${i === 0 ? 'rounded-t-[12px]' : ''} ${i === arr.length - 1 ? 'rounded-b-[12px]' : ''}`}>
                     {c}
                   </button>
                 ))}
@@ -98,7 +116,11 @@ function FiltersBar({ onFilterChange, onLocationSelect, onContractChange, onSala
                   </label>
                 ))}
                 <div className="mt-2 flex gap-2">
-                  <button onClick={() => { onContractChange?.(selectedContracts.length ? selectedContracts : undefined); setOpenIndex(null); }} className="rounded-[32px] bg-[#d8b25e] px-3 py-1 text-sm font-semibold text-[#1a1203]">Appliquer</button>
+                  <button onClick={() => {
+                    const dbValues = selectedContracts.map((ct) => CONTRACT_TYPE_TO_DB[ct] ?? ct);
+                    onContractChange?.(dbValues.length ? dbValues : undefined);
+                    setOpenIndex(null);
+                  }} className="rounded-[32px] bg-[#d8b25e] px-3 py-1 text-sm font-semibold text-[#1a1203]">Appliquer</button>
                   <button onClick={() => { setSelectedContracts([]); onContractChange?.(undefined); setOpenIndex(null); }} className="rounded-[32px] border border-white/10 px-3 py-1 text-sm">Effacer</button>
                 </div>
               </div>
@@ -189,7 +211,12 @@ function FiltersBar({ onFilterChange, onLocationSelect, onContractChange, onSala
         {selectedContracts.map((ct) => (
           <div key={ct} className="inline-flex items-center gap-3 rounded-full bg-white/6 px-4 py-2 text-sm text-white/90">
             <span>{ct}</span>
-            <button onClick={() => { const next = selectedContracts.filter(c => c !== ct); setSelectedContracts(next); onContractChange?.(next.length ? next : undefined); }} className="ml-1 rounded-full bg-white/10 px-2 text-sm">✕</button>
+            <button onClick={() => {
+              const next = selectedContracts.filter(c => c !== ct);
+              setSelectedContracts(next);
+              const dbValues = next.map((c) => CONTRACT_TYPE_TO_DB[c] ?? c);
+              onContractChange?.(dbValues.length ? dbValues : undefined);
+            }} className="ml-1 rounded-full bg-white/10 px-2 text-sm">✕</button>
           </div>
         ))}
 
