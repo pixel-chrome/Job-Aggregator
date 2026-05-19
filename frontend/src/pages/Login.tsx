@@ -322,10 +322,21 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
           <span className="text-2xl font-light text-white/60">_</span>
         </button>
 
-        <button type="button" className="flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors">
-          <Sun className="h-4 w-4" />
-          <span>Mode clair</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/landing')}
+            className="flex items-center gap-2 rounded-full border border-[#F6D889]/35 bg-[#F6D889]/10 px-4 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-[#F6D889] transition hover:border-[#F6D889]/60 hover:bg-[#F6D889]/20 hover:text-[#FFE6A9]"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>Accueil</span>
+          </button>
+
+          <button type="button" className="flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors">
+            <Sun className="h-4 w-4" />
+            <span>Mode clair</span>
+          </button>
+        </div>
       </div>
 
       <div className="relative z-10 flex min-h-[calc(100vh-110px)] flex-col lg:flex-row">
