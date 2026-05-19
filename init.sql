@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS User (
     avatar_url     TEXT         NULL,
     banner_url     TEXT         NULL,
 
+    phone          VARCHAR(32)  NULL,
+    language       VARCHAR(16)  NULL,
+    bio            TEXT         NULL,
+    website        VARCHAR(512) NULL,
+    location       VARCHAR(255) NULL,
+
     created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 

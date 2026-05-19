@@ -36,6 +36,28 @@ export const getCharts = async (_req: Request, res: Response) => {
   }
 };
 
+export const getPublicStats = async (_req: Request, res: Response) => {
+  try {
+    const [users, offers, companies] = await Promise.all([
+      prisma.user.count(),
+      prisma.offer.count(),
+      prisma.offerSmallCompany.findMany({
+        select: { company_name: true },
+        where: { company_name: { not: null } },
+        distinct: ['company_name'],
+      }),
+    ]);
+
+    return res.status(200).json({
+      users,
+      offers,
+      companies: companies.length,
+    });
+  } catch {
+    return res.status(500).json({ message: 'Erreur lors de la récupération des statistiques' });
+  }
+};
+
 export const getStats = async (_req: Request, res: Response) => {
   try {
     const userCount = await prisma.user.count();
