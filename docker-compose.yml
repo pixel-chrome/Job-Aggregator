@@ -16,6 +16,7 @@ services:
       - INGEST_SIZE=${INGEST_SIZE}
     volumes:
       - ./backend:/app
+      - ./IA:/app/IA
       - /app/node_modules
     networks:
       - jobaggregator-network
@@ -45,6 +46,7 @@ services:
       ["sh", "-c", "until nc -z database 3306; do sleep 2; done; npm install && npx prisma generate --schema prisma/schema.prisma && npx tsx src/app.ts"]
     volumes:
       - ./backend:/app
+      - ./IA:/app/IA
       - /app/node_modules
     environment:
       - DATABASE_URL=mysql://${DB_USER}:${DB_PASSWORD}@database:3306/${DB_NAME}
@@ -54,6 +56,7 @@ services:
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
+      - CV_PYTHON_PATH=/opt/venv/bin/python
     depends_on:
       database:
         condition: service_healthy

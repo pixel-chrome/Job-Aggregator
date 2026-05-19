@@ -9,6 +9,7 @@ import applicationRoutes from './routes/applicationRoutes.js';
 import savedOfferRoutes from './routes/savedOfferRoutes.js';
 import skillRoutes from './routes/skillRoutes.js';
 import experienceRoutes from './routes/experienceRoutes.js';
+import cvRoutes from './routes/cvRoutes.js';
 import { seedSkills } from './services/skillService.js';
 import cors from 'cors';
 import path from 'node:path';
@@ -45,6 +46,7 @@ app.use('/api/applications', applicationRoutes);
 app.use('/api/saved-offers', savedOfferRoutes);
 app.use('/api/skills', skillRoutes);
 app.use('/api/experiences', experienceRoutes);
+app.use('/api/cv', cvRoutes);
 
 const PORT = process.env.PORT || 3000;
 
