@@ -1,13 +1,17 @@
+import { useMemo } from 'react';
+
 export const FloatingParticles = () => {
-  const particles = Array.from({ length: 120 }, (_, i) => ({
-    id: i,
-    x: Math.random() * 100,
-    y: Math.random() * 100,
-    size: Math.random() * 2.5 + 0.5,
-    delay: Math.random() * 8,
-    duration: Math.random() * 4 + 3,
-    opacity: Math.random() * 0.8 + 0.2,
-  }));
+  const particles = useMemo(() => {
+    return Array.from({ length: 120 }, (_, i) => ({
+      id: i,
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      size: Math.random() * 2.5 + 0.5,
+      delay: Math.random() * 8,
+      duration: Math.random() * 4 + 3,
+      opacity: Math.random() * 0.8 + 0.2,
+    }));
+  }, []);
 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">

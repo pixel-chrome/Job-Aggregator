@@ -80,36 +80,49 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
 
   useEffect(() => {
     if (!detail?.id) return;
+    let isMounted = true;
     // Prefer server-backed saved state if authenticated; otherwise fallback to localStorage
     try {
       const token = localStorage.getItem("token");
       if (token) {
         // optimistic: check local state first then trust server when available
         setIsSaved(isOfferSaved(detail.id));
-        // attempt to verify by trying to load async (lightweight):
-        // we won't await here to avoid blocking render
-        import("../utils/savedOffers").then((m) => m.loadSavedOffersAsync()).then((items) => {
-          const exists = items.some((item) => item.id === detail.id);
-          setIsSaved(exists);
-        }).catch(() => {});
+        // attempt to verify by trying to load async (lightweight)
+        import("../utils/savedOffers")
+          .then((m) => m.loadSavedOffersAsync())
+          .then((items) => {
+            if (!isMounted) return;
+            const exists = items.some((item) => item.id === detail.id);
+            setIsSaved(exists);
+          })
+          .catch(() => {});
       } else {
         setIsSaved(isOfferSaved(detail.id));
       }
     } catch {
       setIsSaved(isOfferSaved(detail.id));
     }
+    return () => {
+      isMounted = false;
+    };
   }, [detail?.id]);
 
   useEffect(() => {
     if (!detail?.id) return;
+    let isMounted = true;
     listApplications()
       .then((applications) => {
+        if (!isMounted) return;
         const exists = applications.some((item) => item.offerId === detail.id);
         setHasApplied(exists);
       })
       .catch(() => {
+        if (!isMounted) return;
         setHasApplied(false);
       });
+    return () => {
+      isMounted = false;
+    };
   }, [detail?.id]);
 
   if (!selectedOfferId) {

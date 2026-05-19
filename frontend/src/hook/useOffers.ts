@@ -10,6 +10,10 @@ export type OfferApiItem = {
   salary_max?: number | null;
   contract_type?: string | null;
   published_at?: string;
+  // Optional richer payload fields returned by the API
+  small_company?: { company_name?: string };
+  formatted_places?: Array<{ place?: string }>;
+  contract_types?: Array<{ contract_type?: string }>;
 };
 
 const PAGE_SIZE = 8;

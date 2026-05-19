@@ -77,12 +77,21 @@ export const loadSavedOffersAsync = async (): Promise<SavedOffer[]> => {
     const json = await res.json();
     if (!res.ok) return loadSavedOffers();
     // Map to frontend SavedOffer shape by reading offer data when possible
-    return json.data.map((row: any) => ({
+    type ApiRow = {
+      offer_id: string;
+      offer?: {
+        title?: string;
+        small_company?: { company_name?: string };
+        formatted_places?: Array<{ place?: string }>;
+      };
+      saved_at?: string;
+    };
+    return (json.data as ApiRow[]).map((row) => ({
       id: row.offer_id,
       title: row.offer?.title ?? row.offer_id,
       company: row.offer?.small_company?.company_name ?? "",
       location: row.offer?.formatted_places?.[0]?.place ?? "",
-      savedAt: row.saved_at,
+      savedAt: row.saved_at ?? new Date().toISOString(),
     }));
   } catch (err) {
     return loadSavedOffers();

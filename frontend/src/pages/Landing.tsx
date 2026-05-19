@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type ComponentType } from 'react';
 import { Search, MapPin, ArrowRight, Zap, Sparkles, Users, Shield, Trophy, RefreshCw, Code, Database, Cloud, Target, Brain } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -260,7 +260,13 @@ const Navbar = () => {
   );
 };
 
-const StatBadge = ({ icon: Icon, value, label }: any) => (
+type StatBadgeProps = {
+  icon: ComponentType<{ size?: number; className?: string }>;
+  value: string;
+  label: string;
+};
+
+const StatBadge = ({ icon: Icon, value, label }: StatBadgeProps) => (
   <div className="flex items-center gap-3 bg-[#1a1a1a]/90 backdrop-blur-sm border border-[#333] rounded-xl px-4 py-3">
     <div className="w-10 h-10 rounded-full bg-[#2a2a2a] flex items-center justify-center shrink-0">
       <Icon size={18} className="text-[#d4a574]" />
@@ -314,7 +320,14 @@ const PopularTags = () => {
   );
 };
 
-const StatCard = ({ icon: Icon, value, title, description }: any) => (
+type StatCardProps = {
+  icon: ComponentType<{ size?: number; className?: string }>;
+  value: string;
+  title: string;
+  description: string;
+};
+
+const StatCard = ({ icon: Icon, value, title, description }: StatCardProps) => (
   <div className="bg-[#111] border border-[#222] rounded-2xl p-6 hover:border-[#333] transition-colors">
     <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#333] flex items-center justify-center mb-4">
       <Icon size={18} className="text-[#d4a574]" />

@@ -1,6 +1,17 @@
-import { FloatingParticles } from './FloatingParticles.tsx';
+import { useMemo } from 'react';
+import { FloatingParticles } from './FloatingParticles';
 
 export const WaveBackground = () => {
+  const dots = useMemo(() => {
+    return Array.from({ length: 60 }, (_, i) => ({
+      id: i,
+      cx: 400 + (i % 10) * 45 + Math.random() * 20,
+      cy: 100 + Math.floor(i / 10) * 80 + Math.random() * 40,
+      r: Math.random() * 1.5 + 0.5,
+      opacity: 0.3 + Math.random() * 0.5,
+    }));
+  }, []);
+
   return (
     <div className="absolute right-0 top-0 w-full md:w-3/5 h-full overflow-hidden pointer-events-none">
       <svg viewBox="0 0 900 700" className="w-full h-full" preserveAspectRatio="xMidYMid slice">
@@ -70,15 +81,8 @@ export const WaveBackground = () => {
         ))}
 
         {/* Small dot clusters along paths */}
-        {Array.from({ length: 60 }, (_, i) => (
-          <circle
-            key={`dot-${i}`}
-            cx={400 + (i % 10) * 45 + Math.random() * 20}
-            cy={100 + Math.floor(i / 10) * 80 + Math.random() * 40}
-            r={Math.random() * 1.5 + 0.5}
-            fill="#f5e6d3"
-            opacity={0.3 + Math.random() * 0.5}
-          />
+        {dots.map((d) => (
+          <circle key={`dot-${d.id}`} cx={d.cx} cy={d.cy} r={d.r} fill="#f5e6d3" opacity={d.opacity} />
         ))}
       </svg>
       <FloatingParticles />
