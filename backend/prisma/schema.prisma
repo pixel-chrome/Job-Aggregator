@@ -43,6 +43,8 @@ model User {
   phone          String?     @db.VarChar(32)
   language       String?     @db.VarChar(16)
   bio            String?     @db.Text
+  interests      Json?
+  formations     Json?
   website        String?     @db.VarChar(512)
   location       String?     @db.VarChar(255)
   created_at     DateTime     @default(now())
@@ -51,6 +53,8 @@ model User {
   applications   Application[]
   user_skills    UserSkill[]  @relation("user_skills")
   experiences    Experience[]
+  contract_preferences UserContractPreference[]
+  location_preferences UserLocationPreference[]
 
   @@map("User")
 }
@@ -335,4 +339,38 @@ model IngestionLog {
   errors          String?          @db.Text
   started_at      DateTime         @default(now())
   ended_at        DateTime?
+}
+
+model UserContractPreference {
+  id           Int    @id @default(autoincrement()) @db.UnsignedInt
+  user_id      Int    @db.UnsignedInt
+  contract_type String @db.VarChar(50)
+  created_at   DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, contract_type])
+  @@index([user_id])
+  @@map("user_contract_preferences")
+}
+
+model UserLocationPreference {
+  id         Int    @id @default(autoincrement()) @db.UnsignedInt
+  user_id    Int    @db.UnsignedInt
+  location   String @db.VarChar(255)
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, location])
+  @@index([user_id])
+  @@map("user_location_preferences")
+}
+
+model IaDislike {
+  id        String   @id @default(uuid()) @db.Char(36)
+  user_id   Int      @db.UnsignedInt
+  offer_id  String   @db.Char(36)
+  created_at DateTime @default(now())
+  @@unique([user_id, offer_id])
 }

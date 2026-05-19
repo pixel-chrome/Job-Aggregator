@@ -22,7 +22,7 @@ export const getAvailableCities = async (): Promise<string[]> => {
   return results.map((r) => r.place).filter(Boolean);
 };
 
-export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilters) => {
+export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilters, options?: { includeSkills?: boolean }) => {
   // build where clause from filters
   const where: any = {};
   if (filters) {
@@ -129,6 +129,10 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
           contract_type: true,
         },
       },
+      // include skills only when requested to avoid unnecessary joins
+      ...(options?.includeSkills ? {
+        skills: { select: { skill_name: true } },
+      } : {}),
     },
   });
 

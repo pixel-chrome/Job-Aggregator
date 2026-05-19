@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS User (
     phone          VARCHAR(32)  NULL,
     language       VARCHAR(16)  NULL,
     bio            TEXT         NULL,
+    interests      JSON         NULL,
+    formations     JSON         NULL,
     website        VARCHAR(512) NULL,
     location       VARCHAR(255) NULL,
 
@@ -360,6 +362,47 @@ CREATE TABLE IF NOT EXISTS IngestionLog (
     ended_at         DATETIME      NULL,
 
     PRIMARY KEY (id)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+-- User preferences tables (contract types and locations)
+CREATE TABLE IF NOT EXISTS user_contract_preferences (
+    id int unsigned NOT NULL AUTO_INCREMENT,
+    user_id int unsigned NOT NULL,
+    contract_type varchar(50) NOT NULL,
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_contract_unique (user_id, contract_type),
+    KEY idx_user_contract_user (user_id),
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_location_preferences (
+    id int unsigned NOT NULL AUTO_INCREMENT,
+    user_id int unsigned NOT NULL,
+    location varchar(255) NOT NULL,
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_location_unique (user_id, location),
+    KEY idx_user_location_user (user_id),
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS IaDislike (
+    id        CHAR(36)     NOT NULL DEFAULT (UUID()),
+    user_id   INT UNSIGNED NOT NULL,
+    offer_id  CHAR(36)     NOT NULL,
+    created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_ia_dislike_user_offer (user_id, offer_id),
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
+    FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;

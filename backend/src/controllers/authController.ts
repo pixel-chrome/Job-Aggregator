@@ -109,15 +109,19 @@ export const updateProfile = async (req: Request, res: Response) => {
             return res.status(401).json({ message: 'Token invalide' });
         }
 
-        const { username, email, professional_status, phone, language, bio, website, location } = req.body as {
+        const { username, email, professional_status, phone, language, bio, interests, formations, website, location, contractTypes, locations } = req.body as {
             username?: string;
             email?: string;
             professional_status?: string;
             phone?: string | null;
             language?: string | null;
             bio?: string | null;
+            interests?: string[] | null;
+            formations?: Array<{ diplome?: string | null; ecole?: string | null; dates?: string | null }> | null;
             website?: string | null;
             location?: string | null;
+            contractTypes?: string[] | undefined;
+            locations?: string[] | undefined;
         };
 
         const user = await AuthService.updateProfile(userId, {
@@ -127,8 +131,12 @@ export const updateProfile = async (req: Request, res: Response) => {
             phone,
             language,
             bio,
+            interests,
+            formations,
             website,
             location,
+            contractTypes,
+            locations,
         });
 
         return res.status(200).json(user);

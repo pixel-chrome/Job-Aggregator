@@ -13,6 +13,8 @@ type Profile = {
   email: string;
   username: string | null;
   professional_status?: 'looking_for_work' | 'employed';
+  interests?: string[] | null;
+  formations?: Array<{ diplome?: string | null; ecole?: string | null; dates?: string | null }> | null;
 };
 
 export type IaMatch = { offer: OfferApiItem; score: number };
@@ -33,8 +35,22 @@ const splitUsername = (username: string | null, email: string | null) => {
   return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
 };
 
-const score = (offer: OfferApiItem, profile: Profile | null) => {
-  if (!profile) return 0;
+const computeSkillOverlapScore = (offerSkills: string[] | undefined, userSkills: string[] | undefined) => {
+  if (!offerSkills || offerSkills.length === 0) return 0;
+  if (!userSkills || userSkills.length === 0) return 0;
+
+  const offerSet = new Set(offerSkills.map((s) => s.toLowerCase()));
+  let common = 0;
+  for (const us of userSkills) {
+    if (offerSet.has(us.toLowerCase())) common += 1;
+  }
+
+  // score as percentage of offer skills matched, scaled to 0-50
+  const pct = common / offerSkills.length;
+  return Math.round(pct * 50);
+};
+
+const score = (offer: OfferApiItem, profile: Profile | null, userSkills: string[] | null) => {
   const title = normalize(offer.title);
   const company = normalize(offer.company_name ?? offer.small_company?.company_name ?? '');
   const location = normalize(offer.location ?? offer.formatted_places?.[0]?.place ?? '');
@@ -42,22 +58,46 @@ const score = (offer: OfferApiItem, profile: Profile | null) => {
 
   let s = 0;
 
-  // boost if title/company contains parts of username
-  const { firstName, lastName } = splitUsername(profile.username, profile.email);
-  if (firstName && title.includes(firstName.toLowerCase())) s += 25;
-  if (lastName && company.includes(lastName.toLowerCase())) s += 20;
+  // 1) highest priority: contract + location (from career preferences saved in localStorage)
+  try {
+    const prefLocations: string[] = (profile && Array.isArray((profile as any).location_preferences)) ? (profile as any).location_preferences.map((l: any) => l.location) : [];
+    const prefContracts: string[] = (profile && Array.isArray((profile as any).contract_preferences)) ? (profile as any).contract_preferences.map((c: any) => c.contract_type) : [];
 
-  // preference based on professional status
-  if (profile.professional_status === 'employed') {
-    if (location.includes('remote') || title.includes('remote')) s += 10;
-  }
-  if (profile.professional_status === 'looking_for_work') {
-    if (contract.includes('cdi') || contract.includes('cdd')) s += 8;
+    for (const pl of prefLocations) {
+      if (pl && location.includes(String(pl).toLowerCase())) {
+        s += 100; // big boost
+        break;
+      }
+    }
+
+    for (const pc of prefContracts) {
+      if (pc && contract.includes(String(pc).toLowerCase())) {
+        s += 80; // big boost
+        break;
+      }
+    }
+  } catch {
+    // ignore
   }
 
-  // small heuristics: keywords in title
+  // 2) skill overlap (secondary)
+  const offerSkills = (offer as any).skills ? (offer as any).skills.map((s: any) => s.skill_name ?? s) : undefined;
+  s += computeSkillOverlapScore(offerSkills, userSkills ?? undefined);
+
+  // 3) fallback heuristics (lower weight)
+  const { firstName, lastName } = splitUsername(profile?.username ?? null, profile?.email ?? null);
+  if (firstName && title.includes(firstName.toLowerCase())) s += 10;
+  if (lastName && company.includes(lastName.toLowerCase())) s += 8;
+
+  if (profile?.professional_status === 'employed') {
+    if (location.includes('remote') || title.includes('remote')) s += 5;
+  }
+  if (profile?.professional_status === 'looking_for_work') {
+    if (contract.includes('cdi') || contract.includes('cdd')) s += 4;
+  }
+
   const keywords = ['developer', 'développeur', 'engineer', 'ingénieur', 'full-stack', 'frontend', 'backend'];
-  for (const kw of keywords) if (title.includes(kw)) s += 2;
+  for (const kw of keywords) if (title.includes(kw)) s += 1;
 
   return s;
 };
@@ -66,6 +106,8 @@ export const useIaMatches = () => {
   const { token } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [offers, setOffers] = useState<OfferApiItem[]>([]);
+  const [userSkills, setUserSkills] = useState<string[] | null>(null);
+  const [userExperiences, setUserExperiences] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,12 +124,38 @@ export const useIaMatches = () => {
     }
   }, [token]);
 
+  const fetchUserSkills = useCallback(async () => {
+    if (!token) return setUserSkills(null);
+    try {
+      const res = await fetch(`${API_URL}/api/skills/user`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error('Impossible de récupérer les compétences');
+      const json = await res.json();
+      const names = Array.isArray(json) ? json.map((us: any) => us.skill?.name ?? null).filter(Boolean) : [];
+      setUserSkills(names);
+    } catch {
+      setUserSkills(null);
+    }
+  }, [token]);
+
+  const fetchUserExperiences = useCallback(async () => {
+    if (!token) return setUserExperiences(null);
+    try {
+      const res = await fetch(`${API_URL}/api/experiences/me`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error('Impossible de récupérer les expériences');
+      const json = await res.json();
+      const list = Array.isArray(json) ? json.map((e: any) => (e.title ? String(e.title) : (e.company ? String(e.company) : '') )).filter(Boolean) : [];
+      setUserExperiences(list);
+    } catch {
+      setUserExperiences(null);
+    }
+  }, [token]);
+
   const fetchOffers = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      // request a larger page to build matches client-side
-      const res = await fetch(`${API_URL}/api/offers?limit=200`);
+  // request a larger page to build matches client-side and include skills on offers
+  const res = await fetch(`${API_URL}/api/offers?limit=200&includeSkills=true`);
       if (!res.ok) throw new Error('Impossible de récupérer les offres');
       const json = await res.json();
       setOffers(json.data.offers ?? []);
@@ -100,7 +168,9 @@ export const useIaMatches = () => {
 
   useEffect(() => {
     void fetchProfile();
-  }, [fetchProfile]);
+    void fetchUserSkills();
+    void fetchUserExperiences();
+  }, [fetchProfile, fetchUserSkills, fetchUserExperiences]);
 
   useEffect(() => {
     void fetchOffers();
@@ -108,24 +178,75 @@ export const useIaMatches = () => {
 
   const matches = useMemo(() => {
     if (!offers || offers.length === 0) return [] as IaMatch[];
-    const scored = offers.map((o) => ({ offer: o, score: score(o, profile) }));
+    const scored = offers.map((o) => ({ offer: o, score: score(o, profile, userSkills) }));
     scored.sort((a, b) => b.score - a.score || new Date(b.offer.published_at ?? '').getTime() - new Date(a.offer.published_at ?? '').getTime());
     return scored;
-  }, [offers, profile]);
+  }, [offers, profile, userSkills]);
 
   const autoApply = useCallback(async (opts?: { max?: number }) => {
     if (!token) throw new Error('Vous devez être connecté pour postuler automatiquement');
     const toApply = matches.filter((m) => m.score > 0).slice(0, opts?.max ?? 10);
     const results: { offerId: string; ok: boolean; error?: string }[] = [];
 
-  const { firstName, lastName } = splitUsername(profile?.username ?? null, profile?.email ?? null);
+    const { firstName, lastName } = splitUsername(profile?.username ?? null, profile?.email ?? null);
+    const sendFirstName = (firstName && firstName.trim().length > 0) ? firstName : 'Candidat';
+    const sendLastName = (lastName && lastName.trim().length > 0) ? lastName : 'Inconnu';
 
-  // Ensure we always send non-empty names (backend requires both firstName and lastName)
-  const sendFirstName = (firstName && firstName.trim().length > 0) ? firstName : 'Candidat';
-  const sendLastName = (lastName && lastName.trim().length > 0) ? lastName : 'Inconnu';
+    const createdObjectUrls: string[] = [];
 
     for (const m of toApply) {
       try {
+        // derive offer skills (if available)
+        const offerSkills = (m.offer as any).skills ? (m.offer as any).skills.map((s: any) => s.skill_name ?? s) : [];
+        const matchedSkills = (userSkills ?? []).filter((us) => offerSkills.map((os: string) => os.toLowerCase()).includes(us.toLowerCase()));
+  // ensure typed as string[] to satisfy TS when filtering later
+  const uniqueOfferSkills = Array.from(new Set((offerSkills ?? []).map((s: any) => String(s)).filter(Boolean))) as string[];
+  const suggestedSkills = uniqueOfferSkills.filter((s) => !matchedSkills.map((x) => x.toLowerCase()).includes(s.toLowerCase())).slice(0, 6);
+
+        const offerPayload: Record<string, any> = {
+          titre: m.offer.title,
+          societe: m.offer.company_name ?? m.offer.small_company?.company_name ?? '',
+          mots_cles: [...matchedSkills.slice(0, 6), ...suggestedSkills].slice(0, 8),
+          offer_match: JSON.stringify({ matchedSkills, suggestedSkills }),
+        };
+
+        // try to generate a tailored CV for this offer
+        let cvUrlToSend = `${API_URL}/api/cv/sample`;
+        try {
+          const resp = await fetch(`${API_URL}/api/cv/generate`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(offerPayload),
+          });
+
+          if (resp.ok) {
+            // backend may return either a PDF blob (legacy) or a JSON with hosted url when offer provided
+            const contentType = resp.headers.get('content-type') || '';
+            if (contentType.includes('application/pdf')) {
+              const blob = await resp.blob();
+              const objUrl = URL.createObjectURL(blob);
+              createdObjectUrls.push(objUrl);
+              cvUrlToSend = objUrl;
+            } else {
+              // try JSON hosted url
+              const payload = await resp.json().catch(() => null);
+              if (payload && payload.url) {
+                cvUrlToSend = payload.url;
+              } else {
+                cvUrlToSend = `${API_URL}/api/cv/sample`;
+              }
+            }
+          } else {
+            // fallback to sample
+            cvUrlToSend = `${API_URL}/api/cv/sample`;
+          }
+        } catch (err) {
+          cvUrlToSend = `${API_URL}/api/cv/sample`;
+        }
+
         await createApplication({
           offerId: m.offer.id,
           offerTitle: m.offer.title,
@@ -133,8 +254,7 @@ export const useIaMatches = () => {
           location: m.offer.location ?? m.offer.formatted_places?.[0]?.place ?? '',
           firstName: sendFirstName,
           lastName: sendLastName,
-          // No upload storage yet: use the public sample CV endpoint so the application has a reachable PDF link
-          cvUrl: `${API_URL}/api/cv/sample`,
+          cvUrl: cvUrlToSend,
         });
         results.push({ offerId: m.offer.id, ok: true });
       } catch (err) {
@@ -142,10 +262,15 @@ export const useIaMatches = () => {
       }
     }
 
-    return results;
-  }, [matches, profile, token]);
+    // revoke created object URLs
+    for (const u of createdObjectUrls) {
+      try { URL.revokeObjectURL(u); } catch {}
+    }
 
-  return { profile, offers, matches, loading, error, fetchOffers, fetchProfile, autoApply } as const;
+    return results;
+  }, [matches, profile, token, userSkills]);
+
+  return { profile, offers, matches, loading, error, fetchOffers, fetchProfile, autoApply, userSkills, userExperiences } as const;
 };
 
 export default useIaMatches;

@@ -3,8 +3,8 @@ import * as offerService from "../services/offerService.js";
 
 export const deleteOffer = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    await offerService.deleteOffer(id);
+  const { id } = req.params;
+  await offerService.deleteOffer(String(id));
     res.status(204).send();
   } catch (error) {
     res.status(500).json({ error: "Impossible de supprimer l'offre" });
@@ -13,7 +13,7 @@ export const deleteOffer = async (req: Request, res: Response) => {
 
 export const updateOffer = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+  const { id } = req.params;
     const { title, description_preview, company_name, contract_type, place, salary_min, salary_max, accept_remote } = req.body as {
       title?: string;
       description_preview?: string;
@@ -24,7 +24,7 @@ export const updateOffer = async (req: Request, res: Response) => {
       salary_max?: number | null;
       accept_remote?: string;
     };
-    await offerService.updateOffer(id, { title, description_preview, company_name, contract_type, place, salary_min, salary_max, accept_remote });
+  await offerService.updateOffer(String(id), { title, description_preview, company_name, contract_type, place, salary_min, salary_max, accept_remote });
     res.status(200).json({ message: 'Offre mise à jour' });
   } catch (error) {
     res.status(500).json({ error: "Impossible de modifier l'offre" });
@@ -69,7 +69,8 @@ export const listOffers = async (req: Request, res: Response) => {
       salaryMax: salaryMaxParam ? Number(salaryMaxParam) : undefined,
     };
 
-    const result = await offerService.getOffers(cursor, limit, filters);
+  const includeSkills = req.query.includeSkills === 'true' || req.query.includeSkills === '1';
+  const result = await offerService.getOffers(cursor, limit, filters, { includeSkills });
 
     res.json({ data: { offers: result.offers, nextCursor: result.nextCursor, total: result.total } });
   } catch (error) {

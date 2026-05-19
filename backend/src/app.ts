@@ -10,6 +10,7 @@ import savedOfferRoutes from './routes/savedOfferRoutes.js';
 import skillRoutes from './routes/skillRoutes.js';
 import experienceRoutes from './routes/experienceRoutes.js';
 import cvRoutes from './routes/cvRoutes.js';
+import iaDislikeRoutes from './routes/iaDislikeRoutes.js';
 import { seedSkills } from './services/skillService.js';
 import cors from 'cors';
 import path from 'node:path';
@@ -47,6 +48,12 @@ app.use('/api/saved-offers', savedOfferRoutes);
 app.use('/api/skills', skillRoutes);
 app.use('/api/experiences', experienceRoutes);
 app.use('/api/cv', cvRoutes);
+app.use('/api/ia-dislikes', iaDislikeRoutes);
+
+// Serve generated CVs from a public folder
+import expressStatic from 'express';
+const publicGeneratedDir = path.join(__dirname, '../public/generated_cvs');
+app.use('/generated_cvs', express.static(publicGeneratedDir));
 
 const PORT = process.env.PORT || 3000;
 
