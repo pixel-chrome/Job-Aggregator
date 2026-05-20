@@ -1,12 +1,12 @@
-# Login Mock (HTML/CSS)
+# Mock de connexion (HTML/CSS)
 
-Open `login.html` directly in a browser.
+Ouvrez `login.html` directement dans un navigateur.
 
-Optional local server:
+Serveur local optionnel :
 
 ```bash
 cd mock
 python -m http.server 5174
 ```
 
-Then visit http://localhost:5174/login.html
+Puis rendez-vous sur http://localhost:5174/login.html

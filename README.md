@@ -24,7 +24,7 @@ Services exposes :
 - Backend  : http://localhost:3000
 - MySQL    : localhost:3306
 
-### Ingestion manuelle des offres (WeLoveDevs)
+### Ingestion manuelle des offres (WeLoveDevs) *facultatif, l'ingestion se fait auto au lancement
 
 ```bash
 docker compose run --rm ingest
