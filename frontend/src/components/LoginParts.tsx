@@ -161,7 +161,7 @@ function LoginFormFields({ mode }: { mode?: 'login' | 'register' }) {
           localStorage.setItem('token', data.token);
         }
       }
-    } catch (error) {
+    } catch {
       alert('📡 Serveur hors ligne. Vérifie le backend.');
     }
   };

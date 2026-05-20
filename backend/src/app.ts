@@ -51,7 +51,6 @@ app.use('/api/cv', cvRoutes);
 app.use('/api/ia-dislikes', iaDislikeRoutes);
 
 // Serve generated CVs from a public folder
-import expressStatic from 'express';
 const publicGeneratedDir = path.join(__dirname, '../public/generated_cvs');
 app.use('/generated_cvs', express.static(publicGeneratedDir));
 

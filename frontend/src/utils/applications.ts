@@ -28,7 +28,7 @@ export const createApplication = async (payload: ApplicationPayload) => {
   try {
     const token = localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
-  } catch (err) {
+  } catch {
     // ignore localStorage errors in non-browser environments
   }
 
@@ -51,7 +51,9 @@ export const listApplications = async () => {
   try {
     const token = localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
-  } catch {}
+  } catch {
+    // ignore
+  }
 
   const res = await fetch(`${getApiBaseUrl()}/api/applications`, { headers });
   const json = await res.json();

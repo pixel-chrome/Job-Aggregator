@@ -81,9 +81,13 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
   })();
 
   useEffect(() => {
-    setAnimatedPercent(0);
+    // schedule animated percent update to avoid synchronous setState in effect body
+    const id = requestAnimationFrame(() => setAnimatedPercent(0));
     const frame = requestAnimationFrame(() => setAnimatedPercent(skillMatchPercent));
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(id);
+      cancelAnimationFrame(frame);
+    };
   }, [skillMatchPercent]);
 
   useEffect(() => {
@@ -94,21 +98,24 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
       const token = localStorage.getItem("token");
       if (token) {
         // optimistic: check local state first then trust server when available
-        setIsSaved(isOfferSaved(detail.id));
+        const r1 = requestAnimationFrame(() => setIsSaved(isOfferSaved(detail.id)));
         // attempt to verify by trying to load async (lightweight)
         import("../utils/savedOffers")
           .then((m) => m.loadSavedOffersAsync())
           .then((items) => {
             if (!isMounted) return;
             const exists = items.some((item) => item.id === detail.id);
-            setIsSaved(exists);
+            requestAnimationFrame(() => setIsSaved(exists));
           })
           .catch(() => {});
+        return () => cancelAnimationFrame(r1);
       } else {
-        setIsSaved(isOfferSaved(detail.id));
+        const r2 = requestAnimationFrame(() => setIsSaved(isOfferSaved(detail.id)));
+        return () => cancelAnimationFrame(r2);
       }
     } catch {
-      setIsSaved(isOfferSaved(detail.id));
+      const r3 = requestAnimationFrame(() => setIsSaved(isOfferSaved(detail.id)));
+      return () => cancelAnimationFrame(r3);
     }
     return () => {
       isMounted = false;

@@ -5,6 +5,8 @@ export type OfferApiItem = {
   id: string;
   title: string;
   company_name: string;
+  // optional list of skills returned by API: either simple strings or objects with skill_name
+  skills?: Array<string | { skill_name?: string }>;
   company_logo_url?: string | null;
   location: string;
   salary_min?: number | null;

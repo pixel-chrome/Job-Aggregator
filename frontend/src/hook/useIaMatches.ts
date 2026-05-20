@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import type { OfferApiItem } from './useOffers';
+import { getOfferSkillNames as getOfferSkillNamesFromUtils } from '../utils/offers';
 import { createApplication } from '../utils/applications';
 
 const API_URL = (() => {
@@ -50,6 +51,8 @@ const computeSkillOverlapScore = (offerSkills: string[] | undefined, userSkills:
   return Math.round(pct * 50);
 };
 
+// use helper in utils/offers.ts
+
 const score = (offer: OfferApiItem, profile: Profile | null, userSkills: string[] | null) => {
   const title = normalize(offer.title);
   const company = normalize(offer.company_name ?? offer.small_company?.company_name ?? '');
@@ -60,8 +63,12 @@ const score = (offer: OfferApiItem, profile: Profile | null, userSkills: string[
 
   // 1) highest priority: contract + location (from career preferences saved in localStorage)
   try {
-    const prefLocations: string[] = (profile && Array.isArray((profile as any).location_preferences)) ? (profile as any).location_preferences.map((l: any) => l.location) : [];
-    const prefContracts: string[] = (profile && Array.isArray((profile as any).contract_preferences)) ? (profile as any).contract_preferences.map((c: any) => c.contract_type) : [];
+    const prefLocations: string[] = profile && Array.isArray((profile as unknown as Record<string, unknown>).location_preferences)
+      ? ((profile as unknown as Record<string, any>).location_preferences as any[]).map((l) => (typeof l === 'string' ? l : (l && typeof l.location === 'string' ? l.location : ''))).filter(Boolean)
+      : [];
+    const prefContracts: string[] = profile && Array.isArray((profile as unknown as Record<string, unknown>).contract_preferences)
+      ? ((profile as unknown as Record<string, any>).contract_preferences as any[]).map((c) => (typeof c === 'string' ? c : (c && typeof c.contract_type === 'string' ? c.contract_type : ''))).filter(Boolean)
+      : [];
 
     for (const pl of prefLocations) {
       if (pl && location.includes(String(pl).toLowerCase())) {
@@ -81,7 +88,7 @@ const score = (offer: OfferApiItem, profile: Profile | null, userSkills: string[
   }
 
   // 2) skill overlap (secondary)
-  const offerSkills = (offer as any).skills ? (offer as any).skills.map((s: any) => s.skill_name ?? s) : undefined;
+  const offerSkills = getOfferSkillNamesFromUtils(offer as unknown as Record<string, unknown>);
   s += computeSkillOverlapScore(offerSkills, userSkills ?? undefined);
 
   // 3) fallback heuristics (lower weight)
@@ -118,7 +125,7 @@ export const useIaMatches = () => {
       if (!res.ok) throw new Error('Impossible de récupérer le profil');
       const json = await res.json();
       setProfile(json);
-    } catch (err) {
+    } catch {
       setProfile(null);
       // non-fatal: keep error for UI
     }
@@ -130,7 +137,15 @@ export const useIaMatches = () => {
       const res = await fetch(`${API_URL}/api/skills/user`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error('Impossible de récupérer les compétences');
       const json = await res.json();
-      const names = Array.isArray(json) ? json.map((us: any) => us.skill?.name ?? null).filter(Boolean) : [];
+      const names = Array.isArray(json)
+        ? json
+            .map((us: unknown) => {
+              const u = us as Record<string, unknown> | null;
+              const skill = u?.skill as Record<string, unknown> | undefined;
+              return skill && typeof skill.name === 'string' ? skill.name : null;
+            })
+            .filter(Boolean) as string[]
+        : [];
       setUserSkills(names);
     } catch {
       setUserSkills(null);
@@ -143,7 +158,17 @@ export const useIaMatches = () => {
       const res = await fetch(`${API_URL}/api/experiences/me`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error('Impossible de récupérer les expériences');
       const json = await res.json();
-      const list = Array.isArray(json) ? json.map((e: any) => (e.title ? String(e.title) : (e.company ? String(e.company) : '') )).filter(Boolean) : [];
+      const list = Array.isArray(json)
+        ? json
+            .map((e: unknown) => {
+              const obj = e as Record<string, unknown> | null;
+              if (!obj) return '';
+              if (typeof obj.title === 'string') return obj.title;
+              if (typeof obj.company === 'string') return obj.company;
+              return '';
+            })
+            .filter(Boolean) as string[]
+        : [];
       setUserExperiences(list);
     } catch {
       setUserExperiences(null);
@@ -167,13 +192,24 @@ export const useIaMatches = () => {
   }, []);
 
   useEffect(() => {
-    void fetchProfile();
-    void fetchUserSkills();
-    void fetchUserExperiences();
+    let mounted = true;
+    const run = async () => {
+      await fetchProfile();
+      if (!mounted) return;
+      await fetchUserSkills();
+      if (!mounted) return;
+      await fetchUserExperiences();
+    };
+    void run();
+    return () => { mounted = false; };
   }, [fetchProfile, fetchUserSkills, fetchUserExperiences]);
 
   useEffect(() => {
-    void fetchOffers();
+    const run = async () => {
+      await fetchOffers();
+    };
+    void run();
+    // no cleanup needed here
   }, [fetchOffers]);
 
   const matches = useMemo(() => {
@@ -196,12 +232,12 @@ export const useIaMatches = () => {
 
     for (const m of toApply) {
       try {
-        // derive offer skills (if available)
-        const offerSkills = (m.offer as any).skills ? (m.offer as any).skills.map((s: any) => s.skill_name ?? s) : [];
-        const matchedSkills = (userSkills ?? []).filter((us) => offerSkills.map((os: string) => os.toLowerCase()).includes(us.toLowerCase()));
-  // ensure typed as string[] to satisfy TS when filtering later
-  const uniqueOfferSkills = Array.from(new Set((offerSkills ?? []).map((s: any) => String(s)).filter(Boolean))) as string[];
-  const suggestedSkills = uniqueOfferSkills.filter((s) => !matchedSkills.map((x) => x.toLowerCase()).includes(s.toLowerCase())).slice(0, 6);
+    // derive offer skills (if available)
+    const offerSkills = getOfferSkillNamesFromUtils(m.offer as unknown as Record<string, unknown>);
+    const matchedSkills = (userSkills ?? []).filter((us) => offerSkills.map((os) => os.toLowerCase()).includes(us.toLowerCase()));
+    // ensure typed as string[] to satisfy TS when filtering later
+    const uniqueOfferSkills = Array.from(new Set(offerSkills.map((s) => String(s)).filter(Boolean))) as string[];
+    const suggestedSkills = uniqueOfferSkills.filter((s) => !matchedSkills.map((x) => x.toLowerCase()).includes(s.toLowerCase())).slice(0, 6);
 
         const offerPayload: Record<string, any> = {
           titre: m.offer.title,
@@ -243,7 +279,7 @@ export const useIaMatches = () => {
             // fallback to sample
             cvUrlToSend = `${API_URL}/api/cv/sample`;
           }
-        } catch (err) {
+        } catch {
           cvUrlToSend = `${API_URL}/api/cv/sample`;
         }
 
@@ -257,14 +293,16 @@ export const useIaMatches = () => {
           cvUrl: cvUrlToSend,
         });
         results.push({ offerId: m.offer.id, ok: true });
-      } catch (err) {
-        results.push({ offerId: m.offer.id, ok: false, error: err instanceof Error ? err.message : 'Erreur' });
+      } catch (e) {
+        results.push({ offerId: m.offer.id, ok: false, error: e instanceof Error ? e.message : 'Erreur' });
       }
     }
 
     // revoke created object URLs
     for (const u of createdObjectUrls) {
-      try { URL.revokeObjectURL(u); } catch {}
+      try { URL.revokeObjectURL(u); } catch {
+        // ignore revocation errors
+      }
     }
 
     return results;

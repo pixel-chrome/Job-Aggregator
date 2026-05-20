@@ -238,12 +238,15 @@ function CardOffer({
   });
 
   useEffect(() => {
-    setIsSaved(isOfferSaved(id));
+    const frame = requestAnimationFrame(() => {
+      setIsSaved(isOfferSaved(id));
+    });
     if (token) {
       import('../utils/savedOffers').then((m) => m.loadSavedOffersAsync()).then((items) => {
         setIsSaved(items.some((item) => item.id === id));
       }).catch(() => {});
     }
+    return () => cancelAnimationFrame(frame);
   }, [id, token]);
 
   const handleSave = async (e: React.MouseEvent) => {

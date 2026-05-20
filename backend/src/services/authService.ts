@@ -185,7 +185,8 @@ const validateWebsite = (value: string | null | undefined): string | null => {
     try {
         // eslint-disable-next-line no-new
         new URL(withProtocol);
-    } catch {
+    } catch (e) {
+        // Invalid URL - rethrow a normalized error for the API consumer
         throw new Error('Lien invalide');
     }
     return withProtocol;
@@ -378,9 +379,26 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
             if (normalized.length > 0) {
                 const data = normalized.map((ct) => ({ user_id: userId, contract_type: ct }));
                 if (typeof t.userContractPreference.createMany === 'function') {
-                    try { await t.userContractPreference.createMany({ data }); } catch { for (const d of data) { try { await t.userContractPreference.create({ data: d }); } catch {} } }
+                    try {
+                        await t.userContractPreference.createMany({ data });
+                    } catch (err) {
+                        // Best-effort fallback: try per-item create and ignore individual failures
+                        for (const d of data) {
+                            try {
+                                await t.userContractPreference.create({ data: d });
+                            } catch {
+                                // intentionally empty: ignore write errors for best-effort seeding
+                            }
+                        }
+                    }
                 } else {
-                    for (const d of data) { try { await t.userContractPreference.create({ data: d }); } catch {} }
+                    for (const d of data) {
+                        try {
+                            await t.userContractPreference.create({ data: d });
+                        } catch {
+                            // intentionally empty: ignore write errors for best-effort seeding
+                        }
+                    }
                 }
             }
         }
@@ -392,9 +410,25 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
             if (normalized.length > 0) {
                 const data = normalized.map((loc) => ({ user_id: userId, location: loc }));
                 if (typeof t.userLocationPreference.createMany === 'function') {
-                    try { await t.userLocationPreference.createMany({ data }); } catch { for (const d of data) { try { await t.userLocationPreference.create({ data: d }); } catch {} } }
+                    try {
+                        await t.userLocationPreference.createMany({ data });
+                    } catch (err) {
+                        for (const d of data) {
+                            try {
+                                await t.userLocationPreference.create({ data: d });
+                            } catch {
+                                // intentionally empty: ignore write errors for best-effort seeding
+                            }
+                        }
+                    }
                 } else {
-                    for (const d of data) { try { await t.userLocationPreference.create({ data: d }); } catch {} }
+                    for (const d of data) {
+                        try {
+                            await t.userLocationPreference.create({ data: d });
+                        } catch {
+                            // intentionally empty: ignore write errors for best-effort seeding
+                        }
+                    }
                 }
             }
         }

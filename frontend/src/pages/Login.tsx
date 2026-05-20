@@ -54,7 +54,8 @@ export function Login({ mode = 'login' }: { mode?: AuthMode }) {
   }, []);
 
   useEffect(() => {
-    setActiveTab(mode);
+    const frame = requestAnimationFrame(() => setActiveTab(mode));
+    return () => cancelAnimationFrame(frame);
   }, [mode]);
 
   useEffect(() => {

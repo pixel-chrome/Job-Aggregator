@@ -98,10 +98,10 @@ export const reformulateOfferMatch = (text: string, profile?: Profile, offer?: O
 
   // Common phrase refinements (small deterministic paraphrasing)
   const patterns: Array<[RegExp, string]> = [
-    [/\bMon expérience\b/gi, 'Fort(e) de mon expérience'],
-    [/\bJ'ai déjà travaillé\b/gi, "J'ai déjà eu l'occasion de travailler"],
+    [/\bMon exp\u00e9rience\b/gi, 'Fort(e) de mon exp\u00e9rience'],
+    [/\bJ'ai d\u00e9j\u00e0 travaill\u00e9\b/gi, "J'ai d\u00e9j\u00e0 eu l'occasion de travailler"],
     [/\bcorrespond exactement\b/gi, 'correspond parfaitement'],
-    [/\bagilité\b/gi, 'méthodes agiles (Scrum)'],
+    [/\bagilit\u00e9\b/gi, 'm\u00e9thodes agiles (Scrum)'],
     [/\benvironnement SaaS\b/gi, 'environnement SaaS/produit'],
   ];
 
@@ -110,7 +110,7 @@ export const reformulateOfferMatch = (text: string, profile?: Profile, offer?: O
   }
 
   // Ensure sentences end properly and keep at most two sentences for CV brevity
-  const sentences = s.split(/[\.\?\!]+\s*/).map((x) => x.trim()).filter(Boolean);
+  const sentences = s.split(/[.?!]+\s*/).map((x) => x.trim()).filter(Boolean);
   let result = sentences.slice(0, 2).join('. ');
   if (result && !/[\.\?\!]$/.test(result)) result = result + '.';
 

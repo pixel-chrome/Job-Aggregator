@@ -72,7 +72,8 @@ function Ia() {
     }
   });
   // current time used for cooldown display (updated by interval)
-  const [nowTick, setNowTick] = useState<number>(Date.now());
+  // initialize lazily to avoid calling Date.now() during render in strict mode
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [disliked, setDisliked] = useState<Set<string>>(() => new Set());
   // Load server-side dislikes when authenticated
   useEffect(() => {
@@ -188,10 +189,10 @@ function Ia() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Une erreur est survenue.';
-      setError(message);
-    } finally {
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Une erreur est survenue.';
+        setError(message);
+      } finally {
       setLoading(false);
     }
   };
@@ -360,9 +361,9 @@ function Ia() {
                               onClick={async (e) => {
                                 e.stopPropagation();
                                 try {
-                                  // optimistic local toggle + backend when authenticated
                                   if (saved) {
-                                    const ok = await deleteSavedOfferAsync(m.offer.id).catch(() => false);
+                                    // try to delete on backend when authenticated
+                                    const ok = token ? await deleteSavedOfferAsync(m.offer.id).catch(() => false) : false;
                                     if (ok) {
                                       setSavedMap((s) => ({ ...s, [m.offer.id]: false }));
                                     } else {
@@ -370,7 +371,7 @@ function Ia() {
                                       setSavedMap((s) => ({ ...s, [m.offer.id]: toggled }));
                                     }
                                   } else {
-                                    const ok = await createSavedOfferAsync(m.offer.id).catch(() => false);
+                                    const ok = token ? await createSavedOfferAsync(m.offer.id).catch(() => false) : false;
                                     if (ok) {
                                       setSavedMap((s) => ({ ...s, [m.offer.id]: true }));
                                     } else {

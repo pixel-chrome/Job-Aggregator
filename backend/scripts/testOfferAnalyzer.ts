@@ -1,5 +1,4 @@
 import { generateOfferMatch } from '../src/services/offerAnalyzer.js';
-
 const profile = {
   prenom: 'Alice',
   nom: 'Dupont',
@@ -25,17 +24,17 @@ const frontendPayload = {
 };
 
 // simulate cvService preprocessing: parse JSON offer_match and generate final text
-import { writeFileSync } from 'node:fs';
-import { generateOfferMatch as gen } from '../src/services/offerAnalyzer.js';
+// writeFileSync is unused in this script; removed to satisfy linter.
 
-let sanitized = { ...frontendPayload } as any;
+const sanitized = { ...frontendPayload } as any;
 try {
   const parsed = JSON.parse(String(sanitized.offer_match));
   const matchedSkills = Array.isArray(parsed.matchedSkills) ? parsed.matchedSkills : [];
   const suggestedSkills = Array.isArray(parsed.suggestedSkills) ? parsed.suggestedSkills : [];
   sanitized.mots_cles = [...matchedSkills.slice(0, 6), ...suggestedSkills].slice(0, 8);
-  sanitized.offer_match = gen(profile as any, sanitized as any);
+  sanitized.offer_match = generateOfferMatch(profile as any, sanitized as any);
 } catch {
+  // Keep a simple fallback when offer_match is not valid JSON.
   sanitized.offer_match = String(sanitized.offer_match).replace(/\s+/g, ' ').trim();
 }
 

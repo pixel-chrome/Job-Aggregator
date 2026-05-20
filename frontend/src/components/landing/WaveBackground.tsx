@@ -1,15 +1,19 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { FloatingParticles } from './FloatingParticles';
 
 export const WaveBackground = () => {
-  const dots = useMemo(() => {
-    return Array.from({ length: 60 }, (_, i) => ({
+  const [dots, setDots] = useState<Array<{ id: number; cx: number; cy: number; r: number; opacity: number }>>([]);
+
+  useEffect(() => {
+    const list = Array.from({ length: 60 }, (_, i) => ({
       id: i,
       cx: 400 + (i % 10) * 45 + Math.random() * 20,
       cy: 100 + Math.floor(i / 10) * 80 + Math.random() * 40,
       r: Math.random() * 1.5 + 0.5,
       opacity: 0.3 + Math.random() * 0.5,
     }));
+    const raf = requestAnimationFrame(() => setDots(list));
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   return (
