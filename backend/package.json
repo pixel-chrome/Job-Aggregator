@@ -1,4 +1,5 @@
 {
+  "type": "module",
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "argon2": "^0.44.0",
@@ -15,13 +16,17 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.6.0",
+    "@types/supertest": "^6.0.2",
     "eslint": "^10.3.0",
     "globals": "^17.6.0",
     "prisma": "^5.22.0",
+    "supertest": "^7.0.0",
     "tsx": "^4.21.0",
-    "typescript-eslint": "^8.59.3"
+    "typescript-eslint": "^8.59.3",
+    "vitest": "^2.1.9"
   },
   "scripts": {
-    "lint": "eslint . --ext .ts"
+    "lint": "eslint . --ext .ts",
+    "test": "vitest run"
   }
 }
