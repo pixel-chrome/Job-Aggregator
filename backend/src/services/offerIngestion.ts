@@ -71,7 +71,7 @@ export type ApiJob = {
     };
 };
 
-const toEpochMs = (value?: number | string | null): number | null => {
+export const toEpochMs = (value?: number | string | null): number | null => {
     if (value === null || value === undefined) return null;
     const numeric = typeof value === "string" ? Number(value) : value;
     if (!Number.isFinite(numeric)) return null;
@@ -80,19 +80,19 @@ const toEpochMs = (value?: number | string | null): number | null => {
     return Math.trunc(numeric * 1000);
 };
 
-const toDate = (value?: number | string | null): Date | null => {
+export const toDate = (value?: number | string | null): Date | null => {
     const epochMs = toEpochMs(value);
     return epochMs ? new Date(epochMs) : null;
 };
 
-const toBigInt = (value?: number | string | null): bigint | null => {
+export const toBigInt = (value?: number | string | null): bigint | null => {
     if (value === null || value === undefined) return null;
     const numeric = typeof value === "string" ? Number(value) : value;
     if (!Number.isFinite(numeric)) return null;
     return BigInt(Math.trunc(numeric));
 };
 
-const toInt = (value?: number | null): number | null => {
+export const toInt = (value?: number | null): number | null => {
     if (value === null || value === undefined) return null;
     if (!Number.isFinite(value)) return null;
     return Math.trunc(value);

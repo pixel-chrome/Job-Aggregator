@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     name: Build check
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
 
@@ -18,7 +18,7 @@ jobs:
 
   lint:
     name: Lint & quality
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +43,7 @@ jobs:
 
   test:
     name: Automated tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     services:
       mysql:
         image: mysql:8.0
