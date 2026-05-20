@@ -1,5 +1,5 @@
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { useMemo, useState, useEffect } from 'react'
 import Sidebar from '../components/Sidebar'
 import Offers from '../components/offers'
 import Detail from '../components/detail'
@@ -26,6 +26,21 @@ function PagePrincipale() {
 
 
   const params = useMemo(() => ({ q, locations: locationFilter, contractTypes, salaryMin, salaryMax, experience, sort }), [q, locationFilter, contractTypes, salaryMin, salaryMax, experience, sort]);
+
+  const location = useLocation();
+
+  useEffect(() => {
+    // If navigation provided an offerId in state, prefer it
+    const stateOfferId = (location.state as any)?.offerId as string | undefined;
+    if (stateOfferId) {
+      setSelectedOfferId(stateOfferId);
+      return;
+    }
+    // Otherwise, react to query param changes
+    const sp = new URLSearchParams(location.search);
+    const qOffer = sp.get('offerId');
+    if (qOffer) setSelectedOfferId(qOffer);
+  }, [location]);
 
   return (
     <div className="relative min-h-screen bg-[#0b0d10] text-white">

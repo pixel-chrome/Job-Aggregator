@@ -23,10 +23,14 @@ const publicUserSelect = {
     phone: true,
     language: true,
     bio: true,
+    interests: true,
+    formations: true,
     website: true,
     location: true,
     created_at: true,
     updated_at: true,
+    contract_preferences: { select: { contract_type: true } },
+    location_preferences: { select: { location: true } },
 } as const;
 
 const normalizeImageDataUrl = (value: string, fieldName: string) => {
@@ -140,7 +144,11 @@ type ProfilePatch = {
     phone?: string | null;
     language?: string | null;
     bio?: string | null;
+    interests?: string[] | null;
+    formations?: Array<{ diplome?: string | null; ecole?: string | null; dates?: string | null }> | null;
     website?: string | null;
+    contractTypes?: string[] | undefined;
+    locations?: string[] | undefined;
     location?: string | null;
 };
 
@@ -177,7 +185,8 @@ const validateWebsite = (value: string | null | undefined): string | null => {
     try {
         // eslint-disable-next-line no-new
         new URL(withProtocol);
-    } catch {
+    } catch (e) {
+        // Invalid URL - rethrow a normalized error for the API consumer
         throw new Error('Lien invalide');
     }
     return withProtocol;
@@ -193,6 +202,52 @@ const validateLanguage = (value: string | null | undefined): string | null => {
         throw new Error('Langue non prise en charge');
     }
     return lower;
+};
+
+const sanitizeInterests = (value: string[] | null): string[] | null => {
+    if (value === null) return null;
+    if (!Array.isArray(value)) {
+        throw new Error('Centres d\'intérêt invalides');
+    }
+    const normalized = Array.from(new Set(value.map((item) => String(item).trim()).filter(Boolean)))
+        .slice(0, 12);
+    for (const interest of normalized) {
+        if (interest.length > 64) {
+            throw new Error('Centre d\'intérêt trop long');
+        }
+    }
+    return normalized.length > 0 ? normalized : null;
+};
+
+type FormationInput = { diplome?: string | null; ecole?: string | null; dates?: string | null };
+
+const sanitizeFormations = (value: FormationInput[] | null): FormationInput[] | null => {
+    if (value === null) return null;
+    if (!Array.isArray(value)) {
+        throw new Error('Formations invalides');
+    }
+
+    const sanitized: FormationInput[] = [];
+    for (const entry of value.slice(0, 8)) {
+        if (!entry || typeof entry !== 'object') {
+            continue;
+        }
+        const diplome = sanitizeOptionalString(entry.diplome ?? null, 'Diplôme', 120);
+        const ecole = sanitizeOptionalString(entry.ecole ?? null, 'École', 120);
+        const dates = sanitizeOptionalString(entry.dates ?? null, 'Dates', 64);
+
+        if (!diplome && !ecole && !dates) {
+            continue;
+        }
+
+        sanitized.push({
+            diplome: diplome ?? undefined,
+            ecole: ecole ?? undefined,
+            dates: dates ?? undefined,
+        });
+    }
+
+    return sanitized.length > 0 ? sanitized : null;
 };
 
 const validateEmail = (email: string): string => {
@@ -285,6 +340,14 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
         data.bio = sanitizeOptionalString(profilePatch.bio, 'Description', 1000);
     }
 
+    if (profilePatch.interests !== undefined) {
+        data.interests = sanitizeInterests(profilePatch.interests);
+    }
+
+    if (profilePatch.formations !== undefined) {
+        data.formations = sanitizeFormations(profilePatch.formations);
+    }
+
     if (profilePatch.website !== undefined) {
         data.website = validateWebsite(profilePatch.website);
     }
@@ -293,14 +356,85 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
         data.location = sanitizeOptionalString(profilePatch.location, 'Localisation', 255);
     }
 
+    // apply contractTypes and locations preferences if provided
+    const contractTypes = profilePatch.contractTypes;
+    const locations = profilePatch.locations;
+
     if (Object.keys(data).length === 0) {
-        throw new Error('Aucune modification à appliquer');
+        // Even if no scalar fields changed, we may still need to update preferences
+        if (!contractTypes && !locations) {
+            throw new Error('Aucune modification à appliquer');
+        }
     }
 
-    return prisma.user.update({
-        where: { id: userId },
-        data,
-        select: publicUserSelect,
+    // perform update in a transaction so preferences and user fields are consistent
+    return prisma.$transaction(async (tx) => {
+        const updated = await tx.user.update({ where: { id: userId }, data, select: publicUserSelect });
+
+        if (Array.isArray(contractTypes)) {
+            const normalized = Array.from(new Set(contractTypes.map((c) => String(c).trim()).filter(Boolean)));
+            const t = tx as any;
+            // remove all existing user's contract prefs then insert the new set
+            await t.userContractPreference.deleteMany({ where: { user_id: userId } });
+            if (normalized.length > 0) {
+                const data = normalized.map((ct) => ({ user_id: userId, contract_type: ct }));
+                if (typeof t.userContractPreference.createMany === 'function') {
+                    try {
+                        await t.userContractPreference.createMany({ data });
+                    } catch (err) {
+                        // Best-effort fallback: try per-item create and ignore individual failures
+                        for (const d of data) {
+                            try {
+                                await t.userContractPreference.create({ data: d });
+                            } catch {
+                                // intentionally empty: ignore write errors for best-effort seeding
+                            }
+                        }
+                    }
+                } else {
+                    for (const d of data) {
+                        try {
+                            await t.userContractPreference.create({ data: d });
+                        } catch {
+                            // intentionally empty: ignore write errors for best-effort seeding
+                        }
+                    }
+                }
+            }
+        }
+
+        if (Array.isArray(locations)) {
+            const normalized = Array.from(new Set(locations.map((l) => String(l).trim()).filter(Boolean)));
+            const t = tx as any;
+            await t.userLocationPreference.deleteMany({ where: { user_id: userId } });
+            if (normalized.length > 0) {
+                const data = normalized.map((loc) => ({ user_id: userId, location: loc }));
+                if (typeof t.userLocationPreference.createMany === 'function') {
+                    try {
+                        await t.userLocationPreference.createMany({ data });
+                    } catch (err) {
+                        for (const d of data) {
+                            try {
+                                await t.userLocationPreference.create({ data: d });
+                            } catch {
+                                // intentionally empty: ignore write errors for best-effort seeding
+                            }
+                        }
+                    }
+                } else {
+                    for (const d of data) {
+                        try {
+                            await t.userLocationPreference.create({ data: d });
+                        } catch {
+                            // intentionally empty: ignore write errors for best-effort seeding
+                        }
+                    }
+                }
+            }
+        }
+
+        // return refreshed user with preferences
+        return tx.user.findUnique({ where: { id: userId }, select: publicUserSelect });
     });
 };
 

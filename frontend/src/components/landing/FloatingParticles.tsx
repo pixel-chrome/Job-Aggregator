@@ -1,8 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 
 export const FloatingParticles = () => {
-  const particles = useMemo(() => {
-    return Array.from({ length: 120 }, (_, i) => ({
+  const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; size: number; delay: number; duration: number; opacity: number }>>([]);
+
+  useEffect(() => {
+    // generate once after mount to avoid impure operations during render
+    const list = Array.from({ length: 120 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
       y: Math.random() * 100,
@@ -11,6 +14,8 @@ export const FloatingParticles = () => {
       duration: Math.random() * 4 + 3,
       opacity: Math.random() * 0.8 + 0.2,
     }));
+    const raf = requestAnimationFrame(() => setParticles(list));
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   return (

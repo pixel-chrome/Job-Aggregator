@@ -29,6 +29,17 @@ const LANGUAGE_OPTIONS = [
 const languageLabel = (code: string | null | undefined) =>
   LANGUAGE_OPTIONS.find((option) => option.value === code)?.label ?? '—';
 
+// Small presentational field component kept at module scope to avoid declaring
+// a component inside the render body of `Parametres` (fixes React lint rule).
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#15161c]/80 p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/40">{label}</p>
+      <p className="mt-2 truncate text-white/70">{value}</p>
+    </div>
+  );
+}
+
 function Parametres() {
   const { token } = useAuth();
   const navigate = useNavigate();
@@ -153,12 +164,6 @@ function Parametres() {
     }
   };
 
-  const Field = ({ label, value }: { label: string; value: string }) => (
-    <div className="rounded-xl border border-white/10 bg-[#15161c]/80 p-4">
-      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/40">{label}</p>
-      <p className="mt-2 truncate text-white/70">{value}</p>
-    </div>
-  );
 
   return (
     <PageShell

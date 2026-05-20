@@ -1,5 +1,6 @@
 import { Bookmark, Briefcase, Building2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import useIaMatches from "../hook/useIaMatches";
 import { useAuth } from "../context/useAuth";
 import { useDetail } from "../hook/useDetail";
 import { createApplication, listApplications } from "../utils/applications";
@@ -68,14 +69,25 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const auth = useAuth();
-  const skillMatchPercent = detail
-    ? Math.min((detail.skills?.length ?? 0) * 12, 100)
-    : 0;
+  const { matches } = useIaMatches();
+  // compute percent relative to top match (same logic as Ia page)
+  const skillMatchPercent = (() => {
+    if (!detail) return 0;
+    const available = matches && matches.length > 0 ? matches : [];
+    const topScore = available.length > 0 ? Math.max(1, available[0].score) : 1;
+    const myMatch = available.find((m) => m.offer.id === detail.id);
+    const myScore = myMatch ? myMatch.score : 0;
+    return Math.max(0, Math.min(100, Math.round((myScore / topScore) * 100)));
+  })();
 
   useEffect(() => {
-    setAnimatedPercent(0);
+    // schedule animated percent update to avoid synchronous setState in effect body
+    const id = requestAnimationFrame(() => setAnimatedPercent(0));
     const frame = requestAnimationFrame(() => setAnimatedPercent(skillMatchPercent));
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(id);
+      cancelAnimationFrame(frame);
+    };
   }, [skillMatchPercent]);
 
   useEffect(() => {
@@ -86,21 +98,24 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
       const token = localStorage.getItem("token");
       if (token) {
         // optimistic: check local state first then trust server when available
-        setIsSaved(isOfferSaved(detail.id));
+        const r1 = requestAnimationFrame(() => setIsSaved(isOfferSaved(detail.id)));
         // attempt to verify by trying to load async (lightweight)
         import("../utils/savedOffers")
           .then((m) => m.loadSavedOffersAsync())
           .then((items) => {
             if (!isMounted) return;
             const exists = items.some((item) => item.id === detail.id);
-            setIsSaved(exists);
+            requestAnimationFrame(() => setIsSaved(exists));
           })
           .catch(() => {});
+        return () => cancelAnimationFrame(r1);
       } else {
-        setIsSaved(isOfferSaved(detail.id));
+        const r2 = requestAnimationFrame(() => setIsSaved(isOfferSaved(detail.id)));
+        return () => cancelAnimationFrame(r2);
       }
     } catch {
-      setIsSaved(isOfferSaved(detail.id));
+      const r3 = requestAnimationFrame(() => setIsSaved(isOfferSaved(detail.id)));
+      return () => cancelAnimationFrame(r3);
     }
     return () => {
       isMounted = false;
@@ -159,6 +174,9 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
   const description = detail.description || detail.raw_description || "Description indisponible.";
   const descriptionPreview = detail.description_preview ?? description;
   const missionHighlights = getHighlights(description);
+  // compute matched/suggested skills and experiences for the detailed view
+  const offerSkills = (detail as any).skills ? (detail as any).skills.map((s: any) => s.skill_name ?? s) : [];
+  // offerSkills is displayed below; detailed matching is computed in the IA list view
   const infoItems = [
     { label: "Localisation", value: detail.location },
     { label: "Salaire", value: salaryLabel },
@@ -341,6 +359,14 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
             <h3 className="text-sm font-semibold text-white">Résumé du poste</h3>
             <p className="mt-2 text-sm text-white/60 leading-relaxed">{descriptionPreview}</p>
           </div>
+          <div className="mt-3 text-sm text-white/60">
+            <h4 className="text-xs font-semibold text-white/40">Compétences proposées</h4>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(offerSkills || []).slice(0, 6).map((s: string) => (
+                <span key={s} className="rounded-full border border-white/10 bg-[#101116] px-3 py-1 text-xs text-white/70">{s}</span>
+              ))}
+            </div>
+          </div>
           {detail.tags.length > 0 ? (
             <div>
               <h4 className="text-sm font-semibold text-white">Mots-clés</h4>
@@ -504,7 +530,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
                 }
               }}
             >
-              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="text-xs font-semibold uppercase tracking-[0.24em] text-white/50">Prénom</label>
                   <input
@@ -515,11 +541,10 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold uppercase tracking-[0.24em] text-white/50">Nom</label>
+                  <label className="text-xs font-semibold uppercase tracking-[0.24em] text-white/50">Nom (optionnel)</label>
                   <input
                     value={lastName}
                     onChange={(event) => setLastName(event.target.value)}
-                    required
                     className="mt-2 w-full rounded-xl border border-white/10 bg-[#0f1014] px-4 py-2 text-sm text-white outline-none focus:border-[#58A6FF]/60"
                   />
                 </div>

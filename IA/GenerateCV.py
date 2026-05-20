@@ -384,8 +384,15 @@ def generate_cv_pdf(profil: dict, offre: dict, output_path: str):
     html = template_path.read_text(encoding="utf-8")
 
     # Remplacement des placeholders
+    # Build avatar HTML: prefer inline data URL if provided in profile (avatar_url), otherwise fall back to initials
+    avatar_html = get_initials(profil.get("prenom", ""), profil.get("nom", ""))
+    avatar_src = profil.get("avatar_url") or profil.get("avatar") or None
+    if avatar_src and isinstance(avatar_src, str) and avatar_src.strip():
+        # avatar_src is expected to be a data URL (data:image/...). Use it directly in an <img> tag
+        avatar_html = f'<img src="{avatar_src}" alt="photo" />'
+
     replacements = {
-    "{{INITIALES}}":  get_initials(profil.get("prenom", ""), profil.get("nom", "")),
+    "{{INITIALES}}":  avatar_html,
         "{{PRENOM}}":     profil["prenom"],
         "{{NOM}}":        profil["nom"],
         "{{POSTE}}":      profil["poste"],

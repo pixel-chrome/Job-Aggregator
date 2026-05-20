@@ -24,10 +24,14 @@ type ProfileUser = {
   phone: string | null;
   language: string | null;
   bio: string | null;
+  interests?: string[] | null;
+  formations?: Array<{ diplome?: string | null; ecole?: string | null; dates?: string | null }> | null;
   website: string | null;
   location: string | null;
   createdAt: string;
   updatedAt: string;
+  contract_preferences?: Array<{ contract_type: string }>;
+  location_preferences?: Array<{ location: string }>;
 };
 
 type Skill = {
@@ -52,6 +56,12 @@ type Experience = {
   startDate: string; // ISO yyyy-mm-dd
   endDate?: string | null; // ISO or null
   description?: string;
+};
+
+type UserFormation = {
+  diplome?: string | null;
+  ecole?: string | null;
+  dates?: string | null;
 };
 
 type CareerPreferences = {
@@ -82,7 +92,6 @@ const defaultBanner =
 const BANNER_CROP_ASPECT = 4 / 1;
 const AVATAR_OUTPUT_WIDTH = 512;
 const BANNER_OUTPUT_WIDTH = 1400;
-const CAREER_PREFERENCES_KEY = 'user_career_preferences';
 
 const defaultCareerPreferences: CareerPreferences = {
   status: 'looking_for_work',
@@ -195,20 +204,12 @@ function Profil() {
   const [editErrors, setEditErrors] = useState<{ username?: string; email?: string }>({});
   const [editSaving, setEditSaving] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
-  const [aboutForm, setAboutForm] = useState({ bio: '', website: '', location: '' });
+  const [aboutForm, setAboutForm] = useState({ bio: '', website: '', location: '', interests: '', formations: '' });
   const [aboutSaving, setAboutSaving] = useState(false);
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [experiencesModalOpen, setExperiencesModalOpen] = useState(false);
   const [experienceForm, setExperienceForm] = useState<Experience | null>(null);
-  const [careerPreferences, setCareerPreferences] = useState<CareerPreferences>(() => {
-    try {
-      const raw = localStorage.getItem(CAREER_PREFERENCES_KEY);
-      if (!raw) return defaultCareerPreferences;
-      return { ...defaultCareerPreferences, ...JSON.parse(raw) };
-    } catch {
-      return defaultCareerPreferences;
-    }
-  });
+  const [careerPreferences, setCareerPreferences] = useState<CareerPreferences>(defaultCareerPreferences);
   const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
   const [preferencesField, setPreferencesField] = useState<PreferencesField>('status');
   
@@ -225,6 +226,25 @@ function Profil() {
   const [activeSkillInfoId, setActiveSkillInfoId] = useState<number | null>(null);
   const [availableCities, setAvailableCities] = useState<string[]>([]);
   const [citiesLoading, setCitiesLoading] = useState(false);
+
+  const mapProfileToCareerPreferences = (user: ProfileUser | null): CareerPreferences => {
+    if (!user) {
+      return defaultCareerPreferences;
+    }
+
+    const contractTypes = Array.isArray(user.contract_preferences)
+      ? user.contract_preferences.map((pref) => pref.contract_type)
+      : [];
+    const locations = Array.isArray(user.location_preferences)
+      ? user.location_preferences.map((pref) => pref.location)
+      : [];
+
+    return {
+      status: (user.professional_status as CareerPreferences['status']) ?? defaultCareerPreferences.status,
+      contractTypes,
+      locations,
+    };
+  };
 
   useEffect(() => {
     if (!token) {
@@ -246,6 +266,7 @@ function Profil() {
         }
 
         setProfile(data);
+        setCareerPreferences(mapProfileToCareerPreferences(data));
 
         // Load user's skills
         try {
@@ -280,6 +301,7 @@ function Profil() {
 
     loadProfile();
   }, [navigate, token]);
+
 
   const bannerStyle = useMemo(() => {
     const bannerValue = localPreview.banner_url ?? profile?.banner_url;
@@ -345,11 +367,11 @@ function Profil() {
     if (!value) return null;
     const trimmed = value.trim();
     // Accept dd/mm/yyyy, d/m/yyyy, dd-mm-yyyy, dd.mm.yyyy
-    const match = trimmed.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  const match = trimmed.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
     if (!match) return null;
 
-    let day = Number(match[1]);
-    let month = Number(match[2]);
+  const day = Number(match[1]);
+  const month = Number(match[2]);
     const year = Number(match[3]);
 
     // basic range checks
@@ -363,6 +385,40 @@ function Profil() {
     // normalize to ISO YYYY-MM-DD
     return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   };
+
+  const parseInterestsInput = (value: string) =>
+    value
+      .split(/[,;\n]/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, 12);
+
+  const formatInterestsInput = (interests?: string[] | null) =>
+    Array.isArray(interests) ? interests.filter(Boolean).join(', ') : '';
+
+  const parseFormationsInput = (value: string): UserFormation[] =>
+    value
+      .split(/\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((line) => {
+        const [diplome, ecole, dates] = line.split('|').map((part) => part.trim());
+        return {
+          diplome: diplome || null,
+          ecole: ecole || null,
+          dates: dates || null,
+        };
+      })
+      .filter((item) => item.diplome || item.ecole || item.dates);
+
+  const formatFormationsInput = (formations?: UserFormation[] | null) =>
+    Array.isArray(formations)
+      ? formations
+          .map((formation) => [formation.diplome, formation.ecole, formation.dates].filter(Boolean).join(' | '))
+          .filter(Boolean)
+          .join('\n')
+      : '';
 
 
   const profileStatusLabel = loading
@@ -419,10 +475,34 @@ function Profil() {
   };
 
   const saveCareerPreferences = (next: CareerPreferences) => {
-    setCareerPreferences(next);
-    localStorage.setItem(CAREER_PREFERENCES_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event('career-preferences-updated'));
-    setPreferencesModalOpen(false);
+    // Persist preferences in DB via API
+    const persist = async () => {
+      try {
+        setPreferencesModalOpen(false);
+        const res = await fetch(`${API_URL}/api/auth/me`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            professional_status: next.status,
+            contractTypes: next.contractTypes ?? [],
+            locations: next.locations ?? [],
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || 'Impossible de sauvegarder les préférences');
+        }
+        // update local state from server response
+        const updated = await res.json();
+        setProfile(updated);
+        setCareerPreferences(mapProfileToCareerPreferences(updated));
+        // keep backward compatibility for components that listen to this event
+        window.dispatchEvent(new Event('career-preferences-updated'));
+      } catch (err) {
+        setMessage(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
+      }
+    };
+    void persist();
   };
 
   const handleSkillsModalPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -466,6 +546,7 @@ function Profil() {
       }
 
       setProfile(data);
+      setCareerPreferences(mapProfileToCareerPreferences(data));
       setLocalPreview((current) => ({ ...current, [field]: null }));
       setMessage(field === 'avatar_url' ? 'Photo de profil enregistrée.' : 'Bannière enregistrée.');
     } catch (error) {
@@ -558,6 +639,8 @@ function Profil() {
       bio: profile.bio ?? '',
       website: profile.website ?? '',
       location: profile.location ?? '',
+      interests: formatInterestsInput(profile.interests ?? null),
+      formations: formatFormationsInput(profile.formations ?? null),
     });
     setMessage(null);
     setAboutModalOpen(true);
@@ -575,6 +658,8 @@ function Profil() {
     setMessage(null);
 
     try {
+      const interestsPayload = parseInterestsInput(aboutForm.interests);
+      const formationsPayload = parseFormationsInput(aboutForm.formations);
       const response = await fetch(`${API_URL}/api/auth/me`, {
         method: 'PATCH',
         headers: {
@@ -585,6 +670,8 @@ function Profil() {
           bio: aboutForm.bio.trim() ? aboutForm.bio.trim() : null,
           website: aboutForm.website.trim() ? aboutForm.website.trim() : null,
           location: aboutForm.location.trim() ? aboutForm.location.trim() : null,
+          interests: interestsPayload.length > 0 ? interestsPayload : null,
+          formations: formationsPayload.length > 0 ? formationsPayload : null,
         }),
       });
 
@@ -594,6 +681,7 @@ function Profil() {
       }
 
       setProfile(data);
+      setCareerPreferences(mapProfileToCareerPreferences(data));
       setMessage('Profil mis à jour.');
       setAboutModalOpen(false);
     } catch (error) {
@@ -889,6 +977,7 @@ function Profil() {
       }
 
       setProfile(data);
+      setCareerPreferences(mapProfileToCareerPreferences(data));
       setMessage('Profil mis à jour avec succès.');
       closeEditModal();
     } catch (error) {
@@ -962,6 +1051,8 @@ function Profil() {
                   location: careerPreferences.locations.length > 0,
                   availability: careerPreferences.contractTypes.length > 0,
                   bio: Boolean(profile?.bio),
+                  interests: Boolean(profile?.interests && profile.interests.length > 0),
+                  formations: Boolean(profile?.formations && profile.formations.length > 0),
                   website: Boolean(profile?.website),
                   residence: Boolean(profile?.location),
                 };
@@ -1006,6 +1097,8 @@ function Profil() {
 
                     <div className="mt-4 flex flex-wrap gap-3 text-[0.7rem] text-white/55">
                       {tag('Description', completion.bio)}
+                      {tag('Centres d\'intérêt', completion.interests)}
+                      {tag('Formation', completion.formations)}
                       {tag('Lien', completion.website)}
                       {tag('Lieu de résidence', completion.residence)}
                     </div>
@@ -1062,6 +1155,36 @@ function Profil() {
                     <p className="mt-1 whitespace-pre-wrap text-white/75">{profile.bio}</p>
                   ) : (
                     <p className="mt-1 text-white/40">Aucune description ajoutée</p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-white/35">Centres d'intérêt</p>
+                  {profile?.interests && profile.interests.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {profile.interests.map((interest) => (
+                        <span key={interest} className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/70">
+                          {interest}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-white/40">Aucun centre d'intérêt renseigné</p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-white/35">Formation</p>
+                  {profile?.formations && profile.formations.length > 0 ? (
+                    <ul className="mt-2 space-y-2">
+                      {profile.formations.map((formation, index) => (
+                        <li key={`${formation.diplome ?? 'formation'}-${index}`} className="text-white/70">
+                          <span className="font-semibold text-white">{formation.diplome || 'Formation'}</span>
+                          {formation.ecole ? ` · ${formation.ecole}` : ''}
+                          {formation.dates ? ` · ${formation.dates}` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-white/40">Aucune formation renseignée</p>
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-4">
@@ -1180,11 +1303,15 @@ function Profil() {
               <div>
                 <p className="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-white/40">Localisation</p>
                 <h3 className="mt-2 text-lg font-semibold text-white">Zones recherchées</h3>
-                <ul className="mt-3 space-y-2 text-sm text-white/60">
-                  {careerPreferences.locations.map((location) => (
-                    <li key={location}>• {location}</li>
-                  ))}
-                </ul>
+                {careerPreferences.locations.length > 0 ? (
+                  <ul className="mt-3 space-y-2 text-sm text-white/60">
+                    {careerPreferences.locations.map((location) => (
+                      <li key={location}>• {location}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-white/40">Aucune zone sélectionnée</p>
+                )}
                 <button type="button" onClick={() => openPreferencesModal('location')} className="mt-5 w-full rounded-xl border border-white/10 bg-[#1a1a1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/70 transition hover:border-[#58A6FF]/60 hover:text-white">
                   Modifier les lieux
                 </button>
@@ -1489,6 +1616,38 @@ function Profil() {
                   disabled={aboutSaving}
                 />
                 <p className="text-xs text-white/40">{aboutForm.bio.length}/1000</p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="interests" className="block text-sm font-semibold text-white/70">
+                  Centres d'intérêt
+                </label>
+                <textarea
+                  id="interests"
+                  value={aboutForm.interests}
+                  onChange={(e) => setAboutForm((prev) => ({ ...prev, interests: e.target.value }))}
+                  rows={2}
+                  placeholder="Design, IA, Jeux vidéo, Bénévolat..."
+                  className="w-full resize-y rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  disabled={aboutSaving}
+                />
+                <p className="text-xs text-white/40">Sépare par virgule ou saut de ligne.</p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="formations" className="block text-sm font-semibold text-white/70">
+                  Formation
+                </label>
+                <textarea
+                  id="formations"
+                  value={aboutForm.formations}
+                  onChange={(e) => setAboutForm((prev) => ({ ...prev, formations: e.target.value }))}
+                  rows={3}
+                  placeholder="Ex: Master Informatique | Université X | 2022-2024"
+                  className="w-full resize-y rounded-xl border border-white/10 bg-[#0b0d10] px-4 py-3 text-sm text-white placeholder-white/30 transition focus:border-[#58A6FF] focus:outline-none focus:ring-1 focus:ring-[#58A6FF]/30"
+                  disabled={aboutSaving}
+                />
+                <p className="text-xs text-white/40">Une ligne par diplôme, format: Diplôme | École | Dates.</p>
               </div>
 
               <div className="space-y-2">

@@ -62,7 +62,9 @@ const buildAuthHeaders = () => {
   try {
     const token = localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
-  } catch {}
+  } catch {
+    // ignore localStorage access errors
+  }
   return headers;
 };
 
@@ -93,7 +95,7 @@ export const loadSavedOffersAsync = async (): Promise<SavedOffer[]> => {
       location: row.offer?.formatted_places?.[0]?.place ?? "",
       savedAt: row.saved_at ?? new Date().toISOString(),
     }));
-  } catch (err) {
+  } catch {
     return loadSavedOffers();
   }
 };
@@ -109,7 +111,7 @@ export const createSavedOfferAsync = async (offerId: string) => {
     });
     if (!res.ok) throw new Error("Failed to save");
     return true;
-  } catch (err) {
+  } catch {
     return false;
   }
 };
@@ -123,7 +125,7 @@ export const deleteSavedOfferAsync = async (offerId: string) => {
       headers,
     });
     return res.ok;
-  } catch (err) {
+  } catch {
     return false;
   }
 };

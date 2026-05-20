@@ -47,22 +47,37 @@ export const createApplication = async (req: Request, res: Response) => {
       offerTitle,
       companyName,
       location,
-      firstName,
-      lastName,
+      // Accept either a combined username (Prénom + Nom) or explicit firstName/lastName
+      username,
+      firstName: bodyFirstName,
+      lastName: bodyLastName,
       cvUrl,
       linkedinUrl,
     } = req.body ?? {};
 
+    // Derive firstName / lastName
+    let firstName = typeof bodyFirstName === 'string' && bodyFirstName.trim().length > 0 ? bodyFirstName.trim() : undefined;
+    let lastName = typeof bodyLastName === 'string' && bodyLastName.trim().length > 0 ? bodyLastName.trim() : undefined;
+
+    if ((!firstName) && typeof username === 'string' && username.trim().length > 0) {
+      const parts = username.trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 1) {
+        firstName = parts[0];
+        // If there's more than one part, lastName is the rest; otherwise leave lastName empty string
+        lastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
+      }
+    }
+
+    // Validation: require firstName, but allow lastName to be empty string
     if (
       !isNonEmptyString(offerId) ||
       !isNonEmptyString(offerTitle) ||
       !isNonEmptyString(companyName) ||
       !isNonEmptyString(location) ||
       !isNonEmptyString(firstName) ||
-      !isNonEmptyString(lastName) ||
       !isNonEmptyString(cvUrl)
     ) {
-      return res.status(400).json({ error: "Champs obligatoires manquants" });
+      return res.status(400).json({ error: 'Champs obligatoires manquants' });
     }
 
     const application = await applicationService.createApplication({
@@ -70,8 +85,8 @@ export const createApplication = async (req: Request, res: Response) => {
       offerTitle,
       companyName,
       location,
-      firstName,
-      lastName,
+      firstName: firstName as string,
+      lastName: (typeof lastName === 'string' ? lastName : ''),
       cvUrl,
       linkedinUrl: isNonEmptyString(linkedinUrl) ? linkedinUrl : undefined,
       userId: (req as any).auth?.userId ?? null,

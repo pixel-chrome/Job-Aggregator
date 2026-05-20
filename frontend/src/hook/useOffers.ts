@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from '../context/useAuth';
 
 export type OfferApiItem = {
   id: string;
   title: string;
   company_name: string;
+  // optional list of skills returned by API: either simple strings or objects with skill_name
+  skills?: Array<string | { skill_name?: string }>;
   company_logo_url?: string | null;
   location: string;
   salary_min?: number | null;
@@ -33,6 +36,17 @@ const loadCareerPreferences = (): CareerPreferences | null => {
   } catch {
     return null;
   }
+};
+
+const buildPreferencesFromApi = (user: any): CareerPreferences | null => {
+  if (!user) return null;
+  const contractTypes = Array.isArray(user.contract_preferences) ? user.contract_preferences.map((c: any) => c.contract_type) : undefined;
+  const locations = Array.isArray(user.location_preferences) ? user.location_preferences.map((l: any) => l.location) : undefined;
+  return {
+    status: user.professional_status,
+    contractTypes,
+    locations,
+  };
 };
 
 const normalizeText = (value: string) => value.toLowerCase();
@@ -69,8 +83,8 @@ const scoreOffer = (offer: OfferApiItem, preferences: CareerPreferences | null) 
   return score;
 };
 
-const sortOffersWithPreferences = (offers: OfferApiItem[], sort?: string) => {
-  const preferences = loadCareerPreferences();
+const sortOffersWithPreferences = (offers: OfferApiItem[], sort?: string, preferences?: CareerPreferences | null) => {
+  const prefs = preferences ?? loadCareerPreferences();
 
   const sorted = [...offers];
 
@@ -84,7 +98,7 @@ const sortOffersWithPreferences = (offers: OfferApiItem[], sort?: string) => {
   }
 
   sorted.sort((a, b) => {
-    const scoreDelta = scoreOffer(b, preferences) - scoreOffer(a, preferences);
+    const scoreDelta = scoreOffer(b, prefs) - scoreOffer(a, prefs);
     if (scoreDelta !== 0) return scoreDelta;
 
     const aDate = new Date(a.published_at ?? '').getTime();
@@ -107,7 +121,9 @@ export type OfferQueryParams = {
 };
 
 export const useOffers = (params?: OfferQueryParams) => {
+  const { token } = useAuth();
   const [offers, setOffers] = useState<OfferApiItem[]>([]);
+  const [preferences, setPreferences] = useState<CareerPreferences | null>(() => loadCareerPreferences());
   const [loading, setLoading] = useState(false);
   // cursor state is kept in cursorRef (avoid duplicate source of truth)
   const [hasMore, setHasMore] = useState(true);
@@ -162,7 +178,7 @@ export const useOffers = (params?: OfferQueryParams) => {
       // If we are fetching first page (fresh query), replace the list instead of merging
       // to avoid duplicates and ensure results reflect the query. This replacement
       // happens only after the new results arrive which prevents flicker while typing.
-      const sortedOffers = sortOffersWithPreferences(newOffers, params?.sort);
+  const sortedOffers = sortOffersWithPreferences(newOffers, params?.sort, preferences);
 
       if (!cursorRef.current) {
         setOffers(sortedOffers);
@@ -192,6 +208,23 @@ export const useOffers = (params?: OfferQueryParams) => {
       setLoading(false);
     }
   }, [params]);
+
+  // fetch preferences from API when token is available
+  useEffect(() => {
+    if (!token) return;
+    const load = async () => {
+      try {
+        const res = await fetch('http://localhost:3000/api/auth/me', { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) return;
+        const json = await res.json();
+        const prefs = buildPreferencesFromApi(json);
+        if (prefs) setPreferences(prefs);
+      } catch {
+        // ignore
+      }
+    };
+    void load();
+  }, [token]);
 
   useEffect(() => {
     // reset when params change

@@ -8,7 +8,7 @@ try {
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore
   GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.js', import.meta.url).toString();
-} catch (e) {
+} catch {
   // ignore - failing to set workerSrc will fall back to built-in fallback
 }
 
@@ -27,17 +27,27 @@ export default function PdfPreview({ blobUrl, className, alt = 'PDF preview' }: 
 
   useEffect(() => {
     let cancelled = false;
-    setImgSrc(null);
-    setError(null);
-
-    if (!blobUrl) return;
+    let clearFrame: number | null = null;
+    if (!blobUrl) {
+      // ensure we clear state when there's no blob, schedule via rAF to avoid
+      // synchronous setState inside effect bodies
+      clearFrame = requestAnimationFrame(() => {
+        setImgSrc(null);
+        setError(null);
+      });
+      return () => {
+        cancelled = true;
+        if (clearFrame) cancelAnimationFrame(clearFrame);
+      };
+    }
 
     // we'll observe resize events later with a named observer (ro2)
 
     const load = async () => {
       try {
         // If blob: URL is provided, fetch its data and pass ArrayBuffer to pdfjs to avoid XHR status=0 warnings.
-        let loadingTask: any;
+  // pdfjs types are dynamic here; use unknown and narrow where required
+  let loadingTask: unknown;
         if (blobUrl.startsWith('blob:')) {
           const resp = await fetch(blobUrl);
           const ab = await resp.arrayBuffer();
@@ -45,8 +55,8 @@ export default function PdfPreview({ blobUrl, className, alt = 'PDF preview' }: 
         } else {
           loadingTask = getDocument(blobUrl);
         }
-        const pdf = await loadingTask.promise;
-        const page = await pdf.getPage(1);
+  const pdf = await (loadingTask as { promise: Promise<unknown> }).promise;
+  const page = await (pdf as { getPage(pageNumber: number): Promise<any> }).getPage(1);
 
         // A4 ratio in points is 595 x 842 (approx at 72dpi). We'll compute scale to fit container width.
         const viewportUnscaled = page.getViewport({ scale: 1 });
@@ -64,13 +74,16 @@ export default function PdfPreview({ blobUrl, className, alt = 'PDF preview' }: 
           const renderContext = {
             canvasContext: context as CanvasRenderingContext2D,
             viewport,
-          } as any;
+          };
 
           await page.render(renderContext).promise;
 
           if (cancelled) return;
           const dataUrl = canvas.toDataURL('image/png');
-          setImgSrc(dataUrl);
+          // schedule to avoid synchronous setState inside render/effect transitions
+          requestAnimationFrame(() => {
+            if (!cancelled) setImgSrc(dataUrl);
+          });
         };
 
         // initial render based on current container width
@@ -106,11 +119,14 @@ export default function PdfPreview({ blobUrl, className, alt = 'PDF preview' }: 
           cancelled = true;
           window.removeEventListener('resize', handleResize);
           ro2.disconnect();
-          setImgSrc(null);
+          requestAnimationFrame(() => {
+            /* clear image on unmount */
+            setImgSrc(null);
+          });
         };
-      } catch (err) {
+      } catch (e) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Impossible de rendre le PDF.');
+        setError(e instanceof Error ? e.message : 'Impossible de rendre le PDF.');
       }
     };
 

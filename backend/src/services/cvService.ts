@@ -5,6 +5,7 @@ import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { prisma } from '../utils/prisma.js';
+import { generateOfferMatch, reformulateOfferMatch } from './offerAnalyzer.js';
 
 type CvOfferInput = {
   titre?: string;
@@ -62,8 +63,22 @@ const formatDateRange = (startDate: Date | null, endDate: Date | null) => {
 const buildProfilePayload = async (userId: number) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, username: true },
-  });
+    // cast to any to allow selecting recently added optional fields without strict typing issues
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      phone: true,
+      language: true,
+      bio: true,
+  interests: true,
+  formations: true,
+      website: true,
+      location: true,
+      avatar_url: true,
+      banner_url: true,
+    } as any,
+  }) as any;
 
   if (!user) {
     throw new Error('Utilisateur introuvable');
@@ -72,10 +87,48 @@ const buildProfilePayload = async (userId: number) => {
   const { prenom, nom } = splitUsername(user.username, user.email);
 
   const profile: Record<string, unknown> = {
+    id: user.id,
     prenom,
     nom,
     email: user.email,
   };
+
+  // Optional contact & presentation fields
+  if (user.phone) profile.phone = user.phone;
+  if (user.language) profile.language = user.language;
+  if (user.bio) profile.bio = user.bio;
+  if (user.website) profile.website = user.website;
+  if (user.location) profile.location = user.location;
+  if (user.avatar_url) profile.avatar_url = user.avatar_url;
+  if (user.banner_url) profile.banner_url = user.banner_url;
+
+  const interests = Array.isArray(user.interests)
+    ? user.interests.map((item: unknown) => String(item).trim()).filter(Boolean)
+    : [];
+
+  if (interests.length > 0) {
+    profile.interets = interests;
+  }
+
+  const formations = Array.isArray(user.formations)
+    ? user.formations
+        .map((entry: any) => {
+          const diplome = entry?.diplome ? String(entry.diplome).trim() : '';
+          const ecole = entry?.ecole ? String(entry.ecole).trim() : '';
+          const dates = entry?.dates ? String(entry.dates).trim() : '';
+          if (!diplome && !ecole && !dates) return null;
+          return {
+            diplome,
+            ecole,
+            dates,
+          };
+        })
+        .filter(Boolean)
+    : [];
+
+  if (formations.length > 0) {
+    profile.formations = formations;
+  }
 
   const userSkills = (await prismaClient.userSkill.findMany({
     where: { user_id: userId },
@@ -103,6 +156,26 @@ const buildProfilePayload = async (userId: number) => {
       dates: formatDateRange(experience.start_date, experience.end_date),
       bullets: experience.description ? [experience.description] : [],
     }));
+  }
+
+  // Map fields to match the keys expected by the Python generator
+  // telephone, ville, summary, linkedin, poste, langues
+  if (user.phone) profile.telephone = user.phone;
+  if (user.location) profile.ville = user.location;
+  if (user.bio) profile.summary = user.bio;
+  if (user.website) profile.linkedin = user.website;
+
+  // Determine a 'poste' (current title) from the most recent experience if available
+  if (experiences.length > 0 && experiences[0].title) {
+    profile.poste = experiences[0].title;
+  }
+
+  // Map language code to display name for the template
+  if (user.language) {
+    const code = String(user.language).toLowerCase();
+    const langMap: Record<string, string> = { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', pt: 'Portugais' };
+    const display = langMap[code] ?? code;
+    profile.langues = [[display, 'Natif']];
   }
 
   return profile;
@@ -165,8 +238,42 @@ export const generateCvForUser = async (userId: number, offer?: CvOfferInput): P
 
     let offerPath: string | null = null;
     if (offer && Object.keys(offer).length > 0) {
+      // sanitize and cap mots_cles to 8 items
+      const sanitizedOffer = { ...offer } as any;
+      if (Array.isArray((offer as any).mots_cles)) {
+        sanitizedOffer.mots_cles = (offer as any).mots_cles.map((s: any) => String(s)).filter(Boolean).slice(0, 8);
+      }
+      // generate or normalize a lightweight on-device offer_match
+      try {
+        if (sanitizedOffer.offer_match) {
+          // The frontend sometimes sends a JSON-string like { matchedSkills, suggestedSkills }
+          // Detect and handle that: parse and turn into a readable sentence using generateOfferMatch.
+          let parsed = null;
+          try {
+            parsed = JSON.parse(String(sanitizedOffer.offer_match));
+          } catch {
+            parsed = null;
+          }
+
+          if (parsed && (Array.isArray(parsed.matchedSkills) || Array.isArray(parsed.suggestedSkills))) {
+            const matchedSkills = Array.isArray(parsed.matchedSkills) ? parsed.matchedSkills.map((s: any) => String(s)) : [];
+            const suggestedSkills = Array.isArray(parsed.suggestedSkills) ? parsed.suggestedSkills.map((s: any) => String(s)) : [];
+            sanitizedOffer.mots_cles = [...matchedSkills.slice(0, 6), ...suggestedSkills].slice(0, 8);
+            sanitizedOffer.offer_match = generateOfferMatch(profilePayload as any, sanitizedOffer as any);
+          } else {
+            // If the frontend provided a plain text offer_match, lightly reformulate it to a compact CV-friendly sentence
+            sanitizedOffer.offer_match = reformulateOfferMatch(String(sanitizedOffer.offer_match), profilePayload as any, sanitizedOffer as any);
+          }
+        } else {
+          // profilePayload is the candidate profile built above
+          sanitizedOffer.offer_match = generateOfferMatch(profilePayload as any, sanitizedOffer as any);
+        }
+      } catch (e) {
+        // if generation fails, fall back to empty string and continue
+        sanitizedOffer.offer_match = sanitizedOffer.offer_match || '';
+      }
       offerPath = path.join(tmpDir, 'offer.json');
-      await fs.writeFile(offerPath, JSON.stringify(offer, null, 2), 'utf-8');
+      await fs.writeFile(offerPath, JSON.stringify(sanitizedOffer, null, 2), 'utf-8');
     }
 
     await runPythonScript({

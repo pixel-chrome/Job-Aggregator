@@ -449,8 +449,8 @@ export default function Landing() {
   const [stats, setStats] = useState<{ offers: number; users: number; companies: number } | null>(null);
 
   useEffect(() => {
-    setMounted(true);
     let cancelled = false;
+    const frame = requestAnimationFrame(() => setMounted(true));
     fetch(`${API_URL}/api/analytics/public-stats`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -459,6 +459,7 @@ export default function Landing() {
       .catch(() => {});
     return () => {
       cancelled = true;
+      cancelAnimationFrame(frame);
     };
   }, []);
 
