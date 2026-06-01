@@ -31,13 +31,15 @@ function PagePrincipale() {
 
   useEffect(() => {
     const stateOfferId = (location.state as any)?.offerId as string | undefined;
-    if (stateOfferId) {
-      setSelectedOfferId(stateOfferId);
-      return;
-    }
     const sp = new URLSearchParams(location.search);
-    const qOffer = sp.get('offerId');
-    if (qOffer) setSelectedOfferId(qOffer);
+    const qOffer = stateOfferId ?? sp.get('offerId');
+    if (!qOffer) return;
+
+    const timer = window.setTimeout(() => {
+      setSelectedOfferId(qOffer);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [location]);
 
   return (

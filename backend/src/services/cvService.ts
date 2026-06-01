@@ -186,7 +186,8 @@ const resolvePythonPath = () => {
     try {
       fsSync.accessSync(candidate, fsSync.constants.X_OK);
       return candidate;
-    } catch {
+    } catch (error) {
+      console.warn('Python3 candidate unavailable', candidate, error);
     }
   }
 
@@ -256,6 +257,7 @@ export const generateCvForUser = async (userId: number, offer?: CvOfferInput): P
           sanitizedOffer.offer_match = generateOfferMatch(profilePayload as any, sanitizedOffer as any);
         }
       } catch (e) {
+        console.warn('Impossible de générer le résumé de correspondance du CV', e);
         sanitizedOffer.offer_match = sanitizedOffer.offer_match || '';
       }
       offerPath = path.join(tmpDir, 'offer.json');

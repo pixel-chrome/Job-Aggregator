@@ -104,7 +104,7 @@ export const reformulateOfferMatch = (text: string, profile?: Profile, offer?: O
 
   const sentences = s.split(/[.?!]+\s*/).map((x) => x.trim()).filter(Boolean);
   let result = sentences.slice(0, 2).join('. ');
-  if (result && !/[\.\?\!]$/.test(result)) result = result + '.';
+  if (result && !/[.?!]$/.test(result)) result = result + '.';
 
   if (sentences.length === 0 && profile) {
     const role = profile.poste || '';

@@ -172,7 +172,7 @@ const sanitizeOptionalString = (
 const validatePhone = (value: string | null | undefined): string | null => {
     const trimmed = sanitizeOptionalString(value, 'Numéro de téléphone', 32);
     if (trimmed === null) return null;
-    if (!/^[+\d][\d\s().\-]{5,}$/.test(trimmed)) {
+    if (!/^[+\d][\d\s().-]{5,}$/.test(trimmed)) {
         throw new Error('Numéro de téléphone invalide');
     }
     return trimmed;
@@ -185,7 +185,7 @@ const validateWebsite = (value: string | null | undefined): string | null => {
     try {
         new URL(withProtocol);
     } catch (e) {
-        throw new Error('Lien invalide');
+        throw new Error('Lien invalide', { cause: e });
     }
     return withProtocol;
 };
@@ -377,7 +377,8 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                         for (const d of data) {
                             try {
                                 await t.userContractPreference.create({ data: d });
-                            } catch {
+                            } catch (error) {
+                                console.warn('Impossible de sauvegarder une préférence de contrat', error);
                             }
                         }
                     }
@@ -385,7 +386,8 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                     for (const d of data) {
                         try {
                             await t.userContractPreference.create({ data: d });
-                        } catch {
+                        } catch (error) {
+                            console.warn('Impossible de sauvegarder une préférence de contrat', error);
                         }
                     }
                 }
@@ -405,7 +407,8 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                         for (const d of data) {
                             try {
                                 await t.userLocationPreference.create({ data: d });
-                            } catch {
+                            } catch (error) {
+                                console.warn('Impossible de sauvegarder une préférence de localisation', error);
                             }
                         }
                     }
@@ -413,7 +416,8 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                     for (const d of data) {
                         try {
                             await t.userLocationPreference.create({ data: d });
-                        } catch {
+                        } catch (error) {
+                            console.warn('Impossible de sauvegarder une préférence de localisation', error);
                         }
                     }
                 }

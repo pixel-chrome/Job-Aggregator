@@ -32,7 +32,8 @@ export const generateMyCv = async (req: Request, res: Response) => {
       const publicDir = path.resolve(__dirname, '../../public/generated_cvs');
       try {
         await fs.mkdir(publicDir, { recursive: true });
-      } catch (e) {
+      } catch (error) {
+        console.warn('Impossible de créer le dossier des CV générés', error);
       }
       const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${result.fileName}`;
       const fullPath = path.join(publicDir, uniqueName);

@@ -258,7 +258,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
                       });
                       setIsSaved(saved);
                     }
-                  } catch (err) {
+                  } catch {
                     const { saved } = toggleSavedOffer({
                       id: detail.id,
                       title: detail.title,
