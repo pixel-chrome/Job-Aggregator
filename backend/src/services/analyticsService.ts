@@ -8,36 +8,30 @@ export const getCharts = async () => {
   twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
 
   const [savedRaw, applicationsRaw, contractRaw, citiesRaw, publishedRaw, usersRaw] = await Promise.all([
-    // Sauvegardes par jour (30j)
     prisma.savedOffer.findMany({
       where: { saved_at: { gte: thirtyDaysAgo } },
       select: { saved_at: true },
     }),
-    // Candidatures par jour (30j)
     prisma.application.findMany({
       where: { created_at: { gte: thirtyDaysAgo } },
       select: { created_at: true },
     }),
-    // Distribution types de contrat
     prisma.offerContractType.groupBy({
       by: ['contract_type'],
       _count: { contract_type: true },
       orderBy: { _count: { contract_type: 'desc' } },
       take: 8,
     }),
-    // Top villes
     prisma.offerFormattedPlace.groupBy({
       by: ['place'],
       _count: { place: true },
       orderBy: { _count: { place: 'desc' } },
       take: 10,
     }),
-    // Offres publiées par mois (12 mois)
     prisma.offer.findMany({
       where: { published_at: { gte: twelveMonthsAgo } },
       select: { published_at: true },
     }),
-    // Inscriptions utilisateurs par mois (12 mois) — raw pour éviter conflit schema
     prisma.$queryRaw<{ month: string; count: bigint }[]>`
       SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, COUNT(*) AS count
       FROM User
@@ -50,7 +44,6 @@ export const getCharts = async () => {
   const toDateKey = (d: Date) => d.toISOString().slice(0, 10);
   const toMonthKey = (d: Date) => d.toISOString().slice(0, 7);
 
-  // Build 30-day buckets
   const savedMap: Record<string, number> = {};
   const appsMap: Record<string, number> = {};
   for (let i = 29; i >= 0; i--) {
@@ -63,7 +56,6 @@ export const getCharts = async () => {
   savedRaw.forEach((s) => { const k = toDateKey(s.saved_at); if (k in savedMap) savedMap[k]++; });
   applicationsRaw.forEach((a) => { const k = toDateKey(a.created_at); if (k in appsMap) appsMap[k]++; });
 
-  // Build 12-month buckets
   const offersMap: Record<string, number> = {};
   const usersMap: Record<string, number> = {};
   for (let i = 11; i >= 0; i--) {

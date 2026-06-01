@@ -63,7 +63,6 @@ const formatDateRange = (startDate: Date | null, endDate: Date | null) => {
 const buildProfilePayload = async (userId: number) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    // cast to any to allow selecting recently added optional fields without strict typing issues
     select: {
       id: true,
       email: true,
@@ -93,7 +92,6 @@ const buildProfilePayload = async (userId: number) => {
     email: user.email,
   };
 
-  // Optional contact & presentation fields
   if (user.phone) profile.phone = user.phone;
   if (user.language) profile.language = user.language;
   if (user.bio) profile.bio = user.bio;
@@ -158,19 +156,15 @@ const buildProfilePayload = async (userId: number) => {
     }));
   }
 
-  // Map fields to match the keys expected by the Python generator
-  // telephone, ville, summary, linkedin, poste, langues
   if (user.phone) profile.telephone = user.phone;
   if (user.location) profile.ville = user.location;
   if (user.bio) profile.summary = user.bio;
   if (user.website) profile.linkedin = user.website;
 
-  // Determine a 'poste' (current title) from the most recent experience if available
   if (experiences.length > 0 && experiences[0].title) {
     profile.poste = experiences[0].title;
   }
 
-  // Map language code to display name for the template
   if (user.language) {
     const code = String(user.language).toLowerCase();
     const langMap: Record<string, string> = { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', pt: 'Portugais' };
@@ -193,7 +187,6 @@ const resolvePythonPath = () => {
       fsSync.accessSync(candidate, fsSync.constants.X_OK);
       return candidate;
     } catch {
-      // try next candidate
     }
   }
 
@@ -238,16 +231,12 @@ export const generateCvForUser = async (userId: number, offer?: CvOfferInput): P
 
     let offerPath: string | null = null;
     if (offer && Object.keys(offer).length > 0) {
-      // sanitize and cap mots_cles to 8 items
       const sanitizedOffer = { ...offer } as any;
       if (Array.isArray((offer as any).mots_cles)) {
         sanitizedOffer.mots_cles = (offer as any).mots_cles.map((s: any) => String(s)).filter(Boolean).slice(0, 8);
       }
-      // generate or normalize a lightweight on-device offer_match
       try {
         if (sanitizedOffer.offer_match) {
-          // The frontend sometimes sends a JSON-string like { matchedSkills, suggestedSkills }
-          // Detect and handle that: parse and turn into a readable sentence using generateOfferMatch.
           let parsed = null;
           try {
             parsed = JSON.parse(String(sanitizedOffer.offer_match));
@@ -261,15 +250,12 @@ export const generateCvForUser = async (userId: number, offer?: CvOfferInput): P
             sanitizedOffer.mots_cles = [...matchedSkills.slice(0, 6), ...suggestedSkills].slice(0, 8);
             sanitizedOffer.offer_match = generateOfferMatch(profilePayload as any, sanitizedOffer as any);
           } else {
-            // If the frontend provided a plain text offer_match, lightly reformulate it to a compact CV-friendly sentence
             sanitizedOffer.offer_match = reformulateOfferMatch(String(sanitizedOffer.offer_match), profilePayload as any, sanitizedOffer as any);
           }
         } else {
-          // profilePayload is the candidate profile built above
           sanitizedOffer.offer_match = generateOfferMatch(profilePayload as any, sanitizedOffer as any);
         }
       } catch (e) {
-        // if generation fails, fall back to empty string and continue
         sanitizedOffer.offer_match = sanitizedOffer.offer_match || '';
       }
       offerPath = path.join(tmpDir, 'offer.json');

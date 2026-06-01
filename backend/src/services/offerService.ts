@@ -23,7 +23,6 @@ export const getAvailableCities = async (): Promise<string[]> => {
 };
 
 export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilters, options?: { includeSkills?: boolean }) => {
-  // build where clause from filters
   const where: any = {};
   if (filters) {
     const { q, location, salaryMin, salaryMax, experience, sort } = filters;
@@ -32,13 +31,9 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
         { title: { contains: q } },
         { description: { contains: q } },
         { small_company: { company_name: { contains: q } } },
-        // match contract types (e.g. "stage", "CDI", "CDD")
         { contract_types: { some: { contract_type: { contains: q } } } },
-        // tags (custom labels)
         { tags: { some: { tag: { contains: q } } } },
-        // skills
         { skills: { some: { skill_name: { contains: q } } } },
-        // AI keywords or profession keywords
         { ai_data: { keywords: { contains: q } } },
         { profession: { algolia_keyword: { contains: q } } },
       ];
@@ -68,7 +63,6 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
       if (salaryMax != null) where.details.salary_max = { lte: salaryMax };
     }
 
-    // experience filter: match keywords like 'Junior'/'Senior' in relevant text fields
     if (experience) {
       where.AND = where.AND ?? [];
       where.AND.push({
@@ -129,7 +123,6 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
           contract_type: true,
         },
       },
-      // include skills only when requested to avoid unnecessary joins
       ...(options?.includeSkills ? {
         skills: { select: { skill_name: true } },
       } : {}),
@@ -138,7 +131,6 @@ export const getOffers = async (cursor?: string, limit = 8, filters?: OfferFilte
 
   const nextCursor = offers.length === limit ? offers[offers.length - 1].id : null;
 
-  // total count with same filters
   const total = await prisma.offer.count({ where });
 
   return {

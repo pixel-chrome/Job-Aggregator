@@ -29,7 +29,6 @@ const isNonEmptyString = (value: unknown) => typeof value === "string" && value.
 
 export const listApplications = async (_req: Request, res: Response) => {
   try {
-    // Require authentication: list user's applications only
     const userId = (_req as any).auth?.userId;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
     const applications = await applicationService.listApplicationsForUser(userId);
@@ -47,7 +46,6 @@ export const createApplication = async (req: Request, res: Response) => {
       offerTitle,
       companyName,
       location,
-      // Accept either a combined username (Prénom + Nom) or explicit firstName/lastName
       username,
       firstName: bodyFirstName,
       lastName: bodyLastName,
@@ -55,7 +53,6 @@ export const createApplication = async (req: Request, res: Response) => {
       linkedinUrl,
     } = req.body ?? {};
 
-    // Derive firstName / lastName
     let firstName = typeof bodyFirstName === 'string' && bodyFirstName.trim().length > 0 ? bodyFirstName.trim() : undefined;
     let lastName = typeof bodyLastName === 'string' && bodyLastName.trim().length > 0 ? bodyLastName.trim() : undefined;
 
@@ -63,12 +60,10 @@ export const createApplication = async (req: Request, res: Response) => {
       const parts = username.trim().split(/\s+/).filter(Boolean);
       if (parts.length >= 1) {
         firstName = parts[0];
-        // If there's more than one part, lastName is the rest; otherwise leave lastName empty string
         lastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
       }
     }
 
-    // Validation: require firstName, but allow lastName to be empty string
     if (
       !isNonEmptyString(offerId) ||
       !isNonEmptyString(offerTitle) ||

@@ -366,7 +366,6 @@ CREATE TABLE IF NOT EXISTS IngestionLog (
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
 
--- User preferences tables (contract types and locations)
 CREATE TABLE IF NOT EXISTS user_contract_preferences (
     id int unsigned NOT NULL AUTO_INCREMENT,
     user_id int unsigned NOT NULL,

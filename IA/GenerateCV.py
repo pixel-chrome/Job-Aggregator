@@ -1,10 +1,3 @@
-"""
-generate_cv.py
---------------
-Génère un CV PDF personnalisé à partir d'un profil candidat
-et d'une offre d'emploi, en remplissant un template HTML.
-"""
-
 import json
 import os
 import re
@@ -12,7 +5,6 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-# WeasyPrint is optional at import time; provide a friendlier error message
 try:
     from weasyprint import HTML, CSS
 except ModuleNotFoundError:  # pragma: no cover - runtime environment dependent
@@ -29,9 +21,6 @@ except ModuleNotFoundError:  # pragma: no cover - runtime environment dependent
     raise ModuleNotFoundError(msg)
 
 
-# ─────────────────────────────────────────────
-#  1. DONNÉES CANDIDAT (profil de base)
-# ─────────────────────────────────────────────
 
 DEFAULT_PROFIL = {
     "prenom":    "Sophie",
@@ -107,17 +96,12 @@ DEFAULT_PROFIL = {
 }
 
 
-# ─────────────────────────────────────────────
-#  2. OFFRE D'EMPLOI CIBLE
-#     (dans ton app, ce sera lu depuis la BDD)
-# ─────────────────────────────────────────────
 
 DEFAULT_OFFRE = {
     "titre":    "Développeur·se Full-Stack React / Node.js",
     "societe":  "Fintech Innovate",
     "mots_cles": ["React", "Node.js", "TypeScript", "PostgreSQL", "API REST", "Agile"],
 
-    # Ce texte sera généré par l'IA dans la vraie app
     "offer_match": (
         "Mon expérience de 5 ans sur React et Node.js en environnement SaaS "
         "correspond exactement à votre stack. J'ai déjà travaillé dans le secteur "
@@ -126,9 +110,6 @@ DEFAULT_OFFRE = {
 }
 
 
-# ─────────────────────────────────────────────
-#  3. CHARGEMENT DES DONNÉES
-# ─────────────────────────────────────────────
 
 DEFAULT_SKILL_LEVEL = 70
 
@@ -279,9 +260,6 @@ def load_offer_data() -> dict:
     return offer
 
 
-# ─────────────────────────────────────────────
-#  4. FONCTIONS DE RENDU HTML
-# ─────────────────────────────────────────────
 
 def render_skills(skills):
     html = ""
@@ -343,10 +321,6 @@ def render_formations(formations):
     return html
 
 
-# ─────────────────────────────────────────────
-#  5. PERSONNALISATION : réordonne les skills
-#     selon les mots-clés de l'offre
-# ─────────────────────────────────────────────
 
 def personalize_skills(skills, mots_cles):
     """Monte en tête les compétences qui matchent l'offre."""
@@ -368,27 +342,18 @@ def get_initials(prenom: str, nom: str) -> str:
     return initials or "?"
 
 
-# ─────────────────────────────────────────────
-#  6. GÉNÉRATION DU PDF
-# ─────────────────────────────────────────────
 
 def generate_cv_pdf(profil: dict, offre: dict, output_path: str):
-    # Ensure output directory exists, then conversion HTML -> PDF
     out_path = Path(output_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    # Personnalisation des compétences selon l'offre
     skills_perso = personalize_skills(profil["skills"], offre["mots_cles"])
 
-    # Lecture du template
     template_path = Path(__file__).parent / "cv_template.html"
     html = template_path.read_text(encoding="utf-8")
 
-    # Remplacement des placeholders
-    # Build avatar HTML: prefer inline data URL if provided in profile (avatar_url), otherwise fall back to initials
     avatar_html = get_initials(profil.get("prenom", ""), profil.get("nom", ""))
     avatar_src = profil.get("avatar_url") or profil.get("avatar") or None
     if avatar_src and isinstance(avatar_src, str) and avatar_src.strip():
-        # avatar_src is expected to be a data URL (data:image/...). Use it directly in an <img> tag
         avatar_html = f'<img src="{avatar_src}" alt="photo" />'
 
     replacements = {
@@ -412,14 +377,10 @@ def generate_cv_pdf(profil: dict, offre: dict, output_path: str):
     for placeholder, value in replacements.items():
         html = html.replace(placeholder, value)
 
-    # Conversion HTML → PDF
     HTML(string=html, base_url=str(Path(__file__).parent)).write_pdf(str(out_path))
     print(f"✅ CV généré : {output_path}")
 
 
-# ─────────────────────────────────────────────
-#  7. POINT D'ENTRÉE
-# ─────────────────────────────────────────────
 
 if __name__ == "__main__":
     profil = load_profile_data()
@@ -428,8 +389,6 @@ if __name__ == "__main__":
         f"CV_{profil['prenom']}_{profil['nom']}_"
         f"{offre['societe'].replace(' ', '_')}.pdf"
     )
-    # Use environment variable CV_OUTPUT_DIR if set (useful in Docker),
-    # otherwise fall back to a local ./outputs directory
     out_dir = os.environ.get("CV_OUTPUT_DIR", None)
     if not out_dir:
         out_dir = Path(__file__).parent / "outputs"

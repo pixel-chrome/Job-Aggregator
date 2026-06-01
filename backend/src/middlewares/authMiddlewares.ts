@@ -2,19 +2,10 @@ import { RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import { verifyToken, type AuthTokenPayload } from '../utils/jwt.js';
 
-/**
- * Types
- */
 export type AuthenticatedRequest = import('express').Request & {
     auth?: AuthTokenPayload;
 };
 
-/**
- * Rate limiters to protect sensitive endpoints.
- * - loginLimiter: protects POST /login from brute force
- * - registerLimiter: prevents mass account creation
- * - mediaUploadLimiter: throttles frequent image uploads
- */
 export const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 5, // Max 5 login attempts per IP per 15 min
@@ -22,7 +13,6 @@ export const loginLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     skip: (req) => {
-        // Allow requests from localhost during development
         return req.ip === '::1' || req.ip === '127.0.0.1';
     },
 });
@@ -42,14 +32,10 @@ export const mediaUploadLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     skip: (req) => {
-        // Allow localhost
         return req.ip === '::1' || req.ip === '127.0.0.1';
     },
 });
 
-/**
- * Helper: extract bearer token from Authorization header
- */
 const getBearerToken = (authorizationHeader: string | undefined) => {
     if (!authorizationHeader || !authorizationHeader.startsWith('Bearer ')) {
         return null;
@@ -58,9 +44,6 @@ const getBearerToken = (authorizationHeader: string | undefined) => {
     return authorizationHeader.slice(7).trim();
 };
 
-/**
- * Middleware: require a valid JWT. Attaches payload on `req.auth` on success.
- */
 export const requireAuth: RequestHandler = (req, res, next) => {
     const token = getBearerToken(req.headers.authorization);
 
@@ -77,9 +60,6 @@ export const requireAuth: RequestHandler = (req, res, next) => {
     }
 };
 
-/**
- * Middleware: require admin role.
- */
 export const isAdmin: RequestHandler = (req, res, next) => {
     const token = getBearerToken(req.headers.authorization);
 

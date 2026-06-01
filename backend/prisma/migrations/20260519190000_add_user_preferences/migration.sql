@@ -1,7 +1,5 @@
--- Migration: add user contract & location preferences
 
 ALTER TABLE `User`
-  -- no schema change to user table except relations are in new tables
   ;
 
 CREATE TABLE `user_contract_preferences` (

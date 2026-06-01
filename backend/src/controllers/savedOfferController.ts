@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
 import * as savedOfferService from "../services/savedOfferService.js";
-// No need to import Prisma types at runtime; use a runtime check on error.code
 
 export const listSavedOffers = async (req: Request, res: Response) => {
   try {
@@ -32,7 +31,6 @@ export const createSavedOffer = async (req: Request, res: Response) => {
   } catch (error) {
     const e = error as any;
     if (e && e.code === 'P2002') {
-      // duplicate saved offer
       return res.status(409).json({ error: 'Offre déjà enregistrée' });
     }
     console.error("Erreur creating saved offer", error);

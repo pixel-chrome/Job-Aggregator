@@ -5,7 +5,6 @@ export type OfferApiItem = {
   id: string;
   title: string;
   company_name: string;
-  // optional list of skills returned by API: either simple strings or objects with skill_name
   skills?: Array<string | { skill_name?: string }>;
   company_logo_url?: string | null;
   location: string;
@@ -13,7 +12,6 @@ export type OfferApiItem = {
   salary_max?: number | null;
   contract_type?: string | null;
   published_at?: string;
-  // Optional richer payload fields returned by the API
   small_company?: { company_name?: string };
   formatted_places?: Array<{ place?: string }>;
   contract_types?: Array<{ contract_type?: string }>;
@@ -125,11 +123,9 @@ export const useOffers = (params?: OfferQueryParams) => {
   const [offers, setOffers] = useState<OfferApiItem[]>([]);
   const [preferences, setPreferences] = useState<CareerPreferences | null>(() => loadCareerPreferences());
   const [loading, setLoading] = useState(false);
-  // cursor state is kept in cursorRef (avoid duplicate source of truth)
   const [hasMore, setHasMore] = useState(true);
   const [total, setTotal] = useState<number | null>(null);
 
-  // 🔥 évite stale state + double calls
   const cursorRef = useRef<string | null>(null);
   const loadingRef = useRef(false);
   const hasMoreRef = useRef(true);
@@ -174,16 +170,11 @@ export const useOffers = (params?: OfferQueryParams) => {
         setTotal(apiTotal);
       }
 
-      // If cursorRef is null we are fetching first page for the current params.
-      // If we are fetching first page (fresh query), replace the list instead of merging
-      // to avoid duplicates and ensure results reflect the query. This replacement
-      // happens only after the new results arrive which prevents flicker while typing.
   const sortedOffers = sortOffersWithPreferences(newOffers, params?.sort, preferences);
 
       if (!cursorRef.current) {
         setOffers(sortedOffers);
       } else {
-        // merge while preventing duplicates (by id)
         setOffers((prev) => {
           const seen = new Set(prev.map((o) => o.id));
           const merged = [...prev];
@@ -209,7 +200,6 @@ export const useOffers = (params?: OfferQueryParams) => {
     }
   }, [params]);
 
-  // fetch preferences from API when token is available
   useEffect(() => {
     if (!token) return;
     const load = async () => {
@@ -220,14 +210,12 @@ export const useOffers = (params?: OfferQueryParams) => {
         const prefs = buildPreferencesFromApi(json);
         if (prefs) setPreferences(prefs);
       } catch {
-        // ignore
       }
     };
     void load();
   }, [token]);
 
   useEffect(() => {
-    // reset when params change
     const frame = window.requestAnimationFrame(() => {
       void fetchOffers({ reset: true });
     });

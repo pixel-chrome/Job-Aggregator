@@ -482,7 +482,6 @@ export default function Landing() {
             <div className="mb-12 md:mb-20">
               <div className="max-w-2xl">
                 <div className="text-gray-400 text-xs uppercase tracking-wider mb-6">
-                  // FIND WHAT MATTERS
                 </div>
                 <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold leading-tight mb-6">
                   Le bon job en tech,

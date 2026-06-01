@@ -24,12 +24,10 @@ const getApiBaseUrl = () => {
 export const createApplication = async (payload: ApplicationPayload) => {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
 
-  // Attach Authorization header if token exists in localStorage
   try {
     const token = localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
   } catch {
-    // ignore localStorage errors in non-browser environments
   }
 
   const res = await fetch(`${getApiBaseUrl()}/api/applications`, {
@@ -52,7 +50,6 @@ export const listApplications = async () => {
     const token = localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
   } catch {
-    // ignore
   }
 
   const res = await fetch(`${getApiBaseUrl()}/api/applications`, { headers });

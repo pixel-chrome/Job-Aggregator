@@ -22,28 +22,23 @@ export const generateMyCv = async (req: Request, res: Response) => {
     }
 
     const rawOffer = (req.body ?? {}) as CvOfferInput;
-    // Ensure mots_cles is an array of strings and capped to 8 items
     const offer: CvOfferInput = { ...rawOffer };
     if (Array.isArray(rawOffer.mots_cles)) {
       offer.mots_cles = rawOffer.mots_cles.map((s: any) => String(s)).filter(Boolean).slice(0, 8);
     }
     const result = await generateCvForUser(userId, offer);
 
-    // If an offer payload was provided, persist the generated PDF to public/generated_cvs
-    // and return a JSON containing the hosted URL so the frontend can store a persistent link.
     if (offer && Object.keys(offer).length > 0) {
       const publicDir = path.resolve(__dirname, '../../public/generated_cvs');
       try {
         await fs.mkdir(publicDir, { recursive: true });
       } catch (e) {
-        // ignore
       }
       const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${result.fileName}`;
       const fullPath = path.join(publicDir, uniqueName);
       await fs.writeFile(fullPath, result.buffer);
 
       const host = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.replace(/\/+$/,'') : `http://localhost:3000`;
-      // Serve via backend's /generated_cvs route; the public path is relative to server host
       const hostedUrl = `${host}/generated_cvs/${uniqueName}`;
       return res.status(200).json({ url: hostedUrl, fileName: result.fileName });
     }

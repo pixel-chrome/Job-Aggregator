@@ -32,7 +32,6 @@ export const isOfferSaved = (id: string) =>
   loadSavedOffers().some((offer) => offer.id === id);
 
 export const toggleSavedOffer = (offer: SavedOffer) => {
-  // Note: synchronous toggle kept for compatibility; prefer using async API below when authenticated.
   const current = loadSavedOffers();
   const exists = current.some((item) => item.id === offer.id);
   const next = exists
@@ -49,7 +48,6 @@ export const removeSavedOffer = (id: string) => {
   return next;
 };
 
-// --- Async API-backed helpers ---
 const getApiBaseUrl = () => {
   if (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) {
     return import.meta.env.VITE_API_URL as string;
@@ -63,7 +61,6 @@ const buildAuthHeaders = () => {
     const token = localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
   } catch {
-    // ignore localStorage access errors
   }
   return headers;
 };
@@ -78,7 +75,6 @@ export const loadSavedOffersAsync = async (): Promise<SavedOffer[]> => {
     const res = await fetch(`${getApiBaseUrl()}/api/saved-offers`, { headers });
     const json = await res.json();
     if (!res.ok) return loadSavedOffers();
-    // Map to frontend SavedOffer shape by reading offer data when possible
     type ApiRow = {
       offer_id: string;
       offer?: {

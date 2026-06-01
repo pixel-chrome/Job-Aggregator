@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 
-// Ensure JWT secret exists before importing modules that read it.
 process.env.JWT_SECRET = process.env.JWT_SECRET ?? 'test-secret';
 
 import skillRoutes from '../src/routes/skillRoutes.js';

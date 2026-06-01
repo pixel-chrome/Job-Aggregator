@@ -1,4 +1,3 @@
--- CreateTable
 CREATE TABLE "Offer" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "external_id" TEXT NOT NULL,
@@ -25,7 +24,6 @@ CREATE TABLE "Offer" (
     "updatedAt" DATETIME NOT NULL
 );
 
--- CreateTable
 CREATE TABLE "OfferContractType" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "offer_id" TEXT NOT NULL,
@@ -33,7 +31,6 @@ CREATE TABLE "OfferContractType" (
     CONSTRAINT "OfferContractType_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "Offer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CreateTable
 CREATE TABLE "OfferSkill" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "offer_id" TEXT NOT NULL,
@@ -42,7 +39,6 @@ CREATE TABLE "OfferSkill" (
     CONSTRAINT "OfferSkill_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "Offer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CreateTable
 CREATE TABLE "OfferApplicationStat" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "offer_id" TEXT NOT NULL,
@@ -56,7 +52,6 @@ CREATE TABLE "OfferApplicationStat" (
     CONSTRAINT "OfferApplicationStat_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "Offer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CreateTable
 CREATE TABLE "OfferAnalytic" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "offer_id" TEXT NOT NULL,
@@ -74,7 +69,6 @@ CREATE TABLE "OfferAnalytic" (
     CONSTRAINT "OfferAnalytic_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "Offer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CreateTable
 CREATE TABLE "SavedOffer" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "user_id" INTEGER NOT NULL,
@@ -84,7 +78,6 @@ CREATE TABLE "SavedOffer" (
     CONSTRAINT "SavedOffer_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "Offer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CreateTable
 CREATE TABLE "OfferTag" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "offer_id" TEXT NOT NULL,
@@ -92,7 +85,6 @@ CREATE TABLE "OfferTag" (
     CONSTRAINT "OfferTag_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "Offer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CreateTable
 CREATE TABLE "OfferAiData" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "offer_id" TEXT NOT NULL,
@@ -104,7 +96,6 @@ CREATE TABLE "OfferAiData" (
     CONSTRAINT "OfferAiData_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "Offer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- RedefineTables
 PRAGMA defer_foreign_keys=ON;
 PRAGMA foreign_keys=OFF;
 CREATE TABLE "new_User" (
@@ -127,26 +118,18 @@ CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
 PRAGMA foreign_keys=ON;
 PRAGMA defer_foreign_keys=OFF;
 
--- CreateIndex
 CREATE UNIQUE INDEX "Offer_external_id_source_key" ON "Offer"("external_id", "source");
 
--- CreateIndex
 CREATE UNIQUE INDEX "OfferContractType_offer_id_contract_type_key" ON "OfferContractType"("offer_id", "contract_type");
 
--- CreateIndex
 CREATE UNIQUE INDEX "OfferSkill_offer_id_skill_name_key" ON "OfferSkill"("offer_id", "skill_name");
 
--- CreateIndex
 CREATE UNIQUE INDEX "OfferApplicationStat_offer_id_key" ON "OfferApplicationStat"("offer_id");
 
--- CreateIndex
 CREATE UNIQUE INDEX "OfferAnalytic_offer_id_key" ON "OfferAnalytic"("offer_id");
 
--- CreateIndex
 CREATE UNIQUE INDEX "SavedOffer_user_id_offer_id_key" ON "SavedOffer"("user_id", "offer_id");
 
--- CreateIndex
 CREATE UNIQUE INDEX "OfferTag_offer_id_tag_key" ON "OfferTag"("offer_id", "tag");
 
--- CreateIndex
 CREATE UNIQUE INDEX "OfferAiData_offer_id_key" ON "OfferAiData"("offer_id");

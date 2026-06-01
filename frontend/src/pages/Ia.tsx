@@ -30,7 +30,6 @@ function Ia() {
     }
   });
 
-  // sync saved offers when matches or auth change
   useEffect(() => {
     let mounted = true;
     const sync = async () => {
@@ -40,7 +39,6 @@ function Ia() {
           if (!mounted) return;
           const map: Record<string, boolean> = {};
           m.forEach((item: any) => { map[item.id] = true; });
-          // ensure keys for current matches exist
           matches.forEach((mm) => { if (!(mm.offer.id in map)) map[mm.offer.id] = false; });
           setSavedMap(map);
         } else {
@@ -52,7 +50,6 @@ function Ia() {
           setSavedMap(map);
         }
       } catch {
-        // ignore
       }
     };
     void sync();
@@ -71,11 +68,8 @@ function Ia() {
       return null;
     }
   });
-  // current time used for cooldown display (updated by interval)
-  // initialize lazily to avoid calling Date.now() during render in strict mode
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [disliked, setDisliked] = useState<Set<string>>(() => new Set());
-  // Load server-side dislikes when authenticated
   useEffect(() => {
     let mounted = true;
     const loadServerDislikes = async () => {
@@ -88,7 +82,6 @@ function Ia() {
         if (!mounted) return;
         setDisliked(new Set(ids.filter(Boolean)));
       } catch {
-        // ignore and keep local empty set
       }
     };
     void loadServerDislikes();
@@ -103,7 +96,6 @@ function Ia() {
     }
   }, [downloadUrl]);
 
-  // tick to update cooldown display
   useEffect(() => {
     const id = setInterval(() => setNowTick(Date.now()), 1000);
     return () => clearInterval(id);
@@ -142,7 +134,6 @@ function Ia() {
         const url = URL.createObjectURL(blob);
         setSampleUrl(url);
       } catch {
-        // Ignore sample errors; template and generation still work.
       }
     };
 
@@ -299,7 +290,6 @@ function Ia() {
                   return shown.map((m) => {
                     const pct = Math.max(0, Math.min(100, Math.round((m.score / topScore) * 100)));
                     const saved = savedMap[m.offer.id] ?? isOfferSaved(m.offer.id);
-                    // compute matched/suggested skills for display
                     const offerSkills = (m.offer as any).skills ? (m.offer as any).skills.map((s: any) => s.skill_name ?? s) : [];
                     const matched = (userSkills ?? []).filter((us: string) => offerSkills.map((os: string) => os.toLowerCase()).includes(us.toLowerCase()));
                     const uniqueOfferSkills = Array.from(new Set((offerSkills ?? []).map((s: any) => String(s)).filter(Boolean))) as string[];
@@ -331,7 +321,6 @@ function Ia() {
                               aria-label="Ignorer l'offre"
                               onClick={async (e) => {
                                 e.stopPropagation();
-                                // Try to persist server-side when authenticated
                                 if (token) {
                                   try {
                                     const res = await fetch(`${API_URL}/api/ia-dislikes`, {
@@ -344,11 +333,9 @@ function Ia() {
                                       return;
                                     }
                                   } catch {
-                                    // fallthrough to local fallback
                                   }
                                 }
 
-                                // fallback: local-only dislike
                                 setDisliked((s) => new Set(Array.from(s).concat([m.offer.id])));
                               }}
                               className="rounded-full border border-red-400/30 bg-red-500/8 p-2 text-red-300 transition hover:bg-red-500/12 hover:brightness-110"
@@ -362,7 +349,6 @@ function Ia() {
                                 e.stopPropagation();
                                 try {
                                   if (saved) {
-                                    // try to delete on backend when authenticated
                                     const ok = token ? await deleteSavedOfferAsync(m.offer.id).catch(() => false) : false;
                                     if (ok) {
                                       setSavedMap((s) => ({ ...s, [m.offer.id]: false }));
@@ -420,7 +406,6 @@ function Ia() {
               <button
                 disabled={applying || matchesLoading || !(matches && matches.length > 0) || visibleLimit === 0 || ((cooldownUntil ?? 0) > nowTick)}
                 onClick={async () => {
-                  // apply to visible (up to 50)
                   if (!token) {
                     setApplyMessage('Vous devez être connecté pour postuler automatiquement');
                     setApplyMessageType('error');
@@ -435,7 +420,6 @@ function Ia() {
                   setApplyMessage(null);
                   setApplyMessageType(null);
                   try {
-                    // call autoApply with max = toApply.length
                     const res = await autoApply({ max: toApply.length });
                     setApplyResults(res);
 
@@ -445,14 +429,12 @@ function Ia() {
                     if (okCount > 0) {
                       setApplyMessage(`${okCount} candidatures envoyées`);
                       setApplyMessageType('success');
-                      // set cooldown only when some succeeded
                       const until = Date.now() + 30_000;
                       try { localStorage.setItem('iaAutoApplyCooldown', String(until)); } catch {}
                       setCooldownUntil(until);
                     }
 
                     if (failItems.length > 0 && okCount === 0) {
-                      // all failed: try to understand why
                       const msgs = failItems.map((f) => (f.error ?? '').toLowerCase());
                       if (msgs.every((m) => m.includes('unauthorized') || m.includes('connect'))) {
                         setApplyMessage('Vous devez être connecté pour postuler automatiquement');
@@ -467,10 +449,8 @@ function Ia() {
                     }
 
                     if (failItems.length > 0 && okCount > 0) {
-                      // partial success: show green success and a short info
                       setApplyMessage((prev) => (prev ? `${prev} — Certaines candidatures ont échoué, vous avez déjà postulé à certaines offres.` : 'Certaines candidatures ont échoué. Vous avez peut-être déjà postulé à certaines offres ou votre session a expiré.'));
                       setApplyMessageType('success');
-                      // optionally log or store details in applyResults
                     }
                   } catch (err) {
                     const message = err instanceof Error ? err.message : 'Erreur inconnue';
@@ -493,7 +473,6 @@ function Ia() {
               <button
                 type="button"
                 onClick={() => {
-                  // load more (increment by 6 until 50)
                   setVisibleLimit((cur) => Math.min(50, cur + 6));
                 }}
                 disabled={visibleLimit >= 50 || (matches?.filter((mm) => !disliked.has(mm.offer.id)).length ?? 0) <= visibleLimit}

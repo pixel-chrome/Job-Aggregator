@@ -14,7 +14,6 @@ type OffersProps = {
   onHeaderCollapseChange?: (collapsed: boolean) => void;
   params?: OfferQueryParams;
   onFilterChange?: (filterIndex: number) => void;
-  // allow clearing locations (undefined) from FiltersBar
   onLocationSelect?: (locations?: string[]) => void;
   onContractChange?: (types?: string[]) => void;
   onSalaryChange?: (min?: number | null, max?: number | null) => void;
@@ -26,28 +25,23 @@ type OffersProps = {
 function Offers({ selectedOfferId, onSelectOffer, onTotal, onFirstOffer, onDisplayedCount, onHeaderCollapseChange, params, onFilterChange, onLocationSelect, onContractChange, onSalaryChange, onExperienceSelect, onSortChange, onOfferUpdated }: OffersProps) {
   const { offers, loading, fetchOffers, hasMore, total, removeOffer, patchOffer } = useOffers(params);
 
-  // notify parent about total when first available
   if (typeof onTotal === 'function' && total !== null) {
     onTotal(total);
   }
 
-  // notify parent to auto-select first offer when offers are loaded
   if (offers.length > 0 && typeof onFirstOffer === 'function' && !selectedOfferId) {
     onFirstOffer(offers[0].id);
   }
 
-  // notify parent about displayed count
   if (typeof onDisplayedCount === 'function') {
     onDisplayedCount(offers.length);
   }
 
   const listRef = useRef<HTMLDivElement | null>(null);
 
-  // notify parent to collapse header when scrolling down, and expand when at top
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const target = e.currentTarget;
     const collapsed = target.scrollTop > 10;
-    // call parent callback if provided
     if (typeof onHeaderCollapseChange === 'function') {
       onHeaderCollapseChange(collapsed);
     }

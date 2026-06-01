@@ -46,12 +46,10 @@ const computeSkillOverlapScore = (offerSkills: string[] | undefined, userSkills:
     if (offerSet.has(us.toLowerCase())) common += 1;
   }
 
-  // score as percentage of offer skills matched, scaled to 0-50
   const pct = common / offerSkills.length;
   return Math.round(pct * 50);
 };
 
-// use helper in utils/offers.ts
 
 const score = (offer: OfferApiItem, profile: Profile | null, userSkills: string[] | null) => {
   const title = normalize(offer.title);
@@ -61,7 +59,6 @@ const score = (offer: OfferApiItem, profile: Profile | null, userSkills: string[
 
   let s = 0;
 
-  // 1) highest priority: contract + location (from career preferences saved in localStorage)
   try {
     const prefLocations: string[] = profile && Array.isArray((profile as unknown as Record<string, unknown>).location_preferences)
       ? ((profile as unknown as Record<string, any>).location_preferences as any[]).map((l) => (typeof l === 'string' ? l : (l && typeof l.location === 'string' ? l.location : ''))).filter(Boolean)
@@ -84,14 +81,11 @@ const score = (offer: OfferApiItem, profile: Profile | null, userSkills: string[
       }
     }
   } catch {
-    // ignore
   }
 
-  // 2) skill overlap (secondary)
   const offerSkills = getOfferSkillNamesFromUtils(offer as unknown as Record<string, unknown>);
   s += computeSkillOverlapScore(offerSkills, userSkills ?? undefined);
 
-  // 3) fallback heuristics (lower weight)
   const { firstName, lastName } = splitUsername(profile?.username ?? null, profile?.email ?? null);
   if (firstName && title.includes(firstName.toLowerCase())) s += 10;
   if (lastName && company.includes(lastName.toLowerCase())) s += 8;
@@ -127,7 +121,6 @@ export const useIaMatches = () => {
       setProfile(json);
     } catch {
       setProfile(null);
-      // non-fatal: keep error for UI
     }
   }, [token]);
 
@@ -179,7 +172,6 @@ export const useIaMatches = () => {
     setLoading(true);
     setError(null);
     try {
-  // request a larger page to build matches client-side and include skills on offers
   const res = await fetch(`${API_URL}/api/offers?limit=200&includeSkills=true`);
       if (!res.ok) throw new Error('Impossible de récupérer les offres');
       const json = await res.json();
@@ -209,7 +201,6 @@ export const useIaMatches = () => {
       await fetchOffers();
     };
     void run();
-    // no cleanup needed here
   }, [fetchOffers]);
 
   const matches = useMemo(() => {
@@ -232,10 +223,8 @@ export const useIaMatches = () => {
 
     for (const m of toApply) {
       try {
-    // derive offer skills (if available)
     const offerSkills = getOfferSkillNamesFromUtils(m.offer as unknown as Record<string, unknown>);
     const matchedSkills = (userSkills ?? []).filter((us) => offerSkills.map((os) => os.toLowerCase()).includes(us.toLowerCase()));
-    // ensure typed as string[] to satisfy TS when filtering later
     const uniqueOfferSkills = Array.from(new Set(offerSkills.map((s) => String(s)).filter(Boolean))) as string[];
     const suggestedSkills = uniqueOfferSkills.filter((s) => !matchedSkills.map((x) => x.toLowerCase()).includes(s.toLowerCase())).slice(0, 6);
 
@@ -246,7 +235,6 @@ export const useIaMatches = () => {
           offer_match: JSON.stringify({ matchedSkills, suggestedSkills }),
         };
 
-        // try to generate a tailored CV for this offer
         let cvUrlToSend = `${API_URL}/api/cv/sample`;
         try {
           const resp = await fetch(`${API_URL}/api/cv/generate`, {
@@ -259,7 +247,6 @@ export const useIaMatches = () => {
           });
 
           if (resp.ok) {
-            // backend may return either a PDF blob (legacy) or a JSON with hosted url when offer provided
             const contentType = resp.headers.get('content-type') || '';
             if (contentType.includes('application/pdf')) {
               const blob = await resp.blob();
@@ -267,7 +254,6 @@ export const useIaMatches = () => {
               createdObjectUrls.push(objUrl);
               cvUrlToSend = objUrl;
             } else {
-              // try JSON hosted url
               const payload = await resp.json().catch(() => null);
               if (payload && payload.url) {
                 cvUrlToSend = payload.url;
@@ -276,7 +262,6 @@ export const useIaMatches = () => {
               }
             }
           } else {
-            // fallback to sample
             cvUrlToSend = `${API_URL}/api/cv/sample`;
           }
         } catch {
@@ -298,10 +283,8 @@ export const useIaMatches = () => {
       }
     }
 
-    // revoke created object URLs
     for (const u of createdObjectUrls) {
       try { URL.revokeObjectURL(u); } catch {
-        // ignore revocation errors
       }
     }
 

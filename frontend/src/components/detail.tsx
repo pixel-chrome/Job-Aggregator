@@ -70,7 +70,6 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const auth = useAuth();
   const { matches } = useIaMatches();
-  // compute percent relative to top match (same logic as Ia page)
   const skillMatchPercent = (() => {
     if (!detail) return 0;
     const available = matches && matches.length > 0 ? matches : [];
@@ -81,7 +80,6 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
   })();
 
   useEffect(() => {
-    // schedule animated percent update to avoid synchronous setState in effect body
     const id = requestAnimationFrame(() => setAnimatedPercent(0));
     const frame = requestAnimationFrame(() => setAnimatedPercent(skillMatchPercent));
     return () => {
@@ -93,13 +91,10 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
   useEffect(() => {
     if (!detail?.id) return;
     let isMounted = true;
-    // Prefer server-backed saved state if authenticated; otherwise fallback to localStorage
     try {
       const token = localStorage.getItem("token");
       if (token) {
-        // optimistic: check local state first then trust server when available
         const r1 = requestAnimationFrame(() => setIsSaved(isOfferSaved(detail.id)));
-        // attempt to verify by trying to load async (lightweight)
         import("../utils/savedOffers")
           .then((m) => m.loadSavedOffersAsync())
           .then((items) => {
@@ -174,9 +169,7 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
   const description = detail.description || detail.raw_description || "Description indisponible.";
   const descriptionPreview = detail.description_preview ?? description;
   const missionHighlights = getHighlights(description);
-  // compute matched/suggested skills and experiences for the detailed view
   const offerSkills = (detail as any).skills ? (detail as any).skills.map((s: any) => s.skill_name ?? s) : [];
-  // offerSkills is displayed below; detailed matching is computed in the IA list view
   const infoItems = [
     { label: "Localisation", value: detail.location },
     { label: "Salaire", value: salaryLabel },
@@ -243,7 +236,6 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
                 type="button"
                 onClick={() => {
                   if (!detail) return;
-                  // if authenticated, call server endpoints
                   try {
                     const token = localStorage.getItem("token");
                     if (token) {
@@ -267,7 +259,6 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
                       setIsSaved(saved);
                     }
                   } catch (err) {
-                    // fallback to local
                     const { saved } = toggleSavedOffer({
                       id: detail.id,
                       title: detail.title,
@@ -291,7 +282,6 @@ function Detail({ selectedOfferId, onHeaderCollapseChange, refreshKey }: DetailP
                 onClick={() => {
                     setSubmitError(null);
                     setSubmitSuccess(false);
-                    // Prevent non-authenticated users from opening the apply form
                     if (!auth?.isAuthenticated) {
                       setSubmitError("Vous devez être connecté pour postuler.");
                       return;

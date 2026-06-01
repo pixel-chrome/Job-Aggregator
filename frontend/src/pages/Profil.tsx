@@ -11,7 +11,6 @@ import PageShell from '../components/PageShell';
 import { useAuth } from '../context/useAuth';
 import { getSkillDescription } from '../utils/skills';
 
-/** Public subset of a user used by the profile page */
 type ProfileUser = {
   id: number;
   email: string;
@@ -80,7 +79,6 @@ type CropState = {
   cropPixels: PixelCrop | null;
 };
 
-// Configuration
 const API_URL = 'http://localhost:3000';
 const MAX_FILE_SIZE = 1_500_000; // 1.5 MB
 const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
@@ -108,10 +106,6 @@ const CAREER_CONTRACT_OPTIONS = ['CDI', 'CDD', 'Stage', 'Alternance', 'Intérim'
 
 const getCropAspect = (field: MediaField) => (field === 'avatar_url' ? 1 : BANNER_CROP_ASPECT);
 
-/**
- * Compute a good initial crop given the image dimensions and optional aspect.
- * For avatars we prefer a 1:1 crop; for banners we prefer a wide crop.
- */
 const getInitialCrop = (imageWidth: number, imageHeight: number, aspect?: number) => {
   if (aspect) {
     const crop = makeAspectCrop({ unit: '%', width: aspect === 1 ? 88 : 96 }, aspect, imageWidth, imageHeight);
@@ -132,10 +126,6 @@ const getInitialCrop = (imageWidth: number, imageHeight: number, aspect?: number
   );
 };
 
-/**
- * Produce a data URL from the selected pixel crop.
- * Always exports WebP for better compression/consistency.
- */
 const getCroppedMedia = async (
   image: HTMLImageElement,
   cropPixels: PixelCrop,
@@ -169,7 +159,6 @@ const getCroppedMedia = async (
     targetHeight,
   );
 
-  // WebP at reasonable quality to stay under backend size limits
   return canvas.toDataURL('image/webp', 0.86);
 };
 
@@ -213,7 +202,6 @@ function Profil() {
   const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
   const [preferencesField, setPreferencesField] = useState<PreferencesField>('status');
   
-  // Skills management
   const [skillsModalOpen, setSkillsModalOpen] = useState(false);
   const [allSkills, setAllSkills] = useState<Skill[]>([]);
   const [userSkills, setUserSkills] = useState<UserSkill[]>([]);
@@ -268,7 +256,6 @@ function Profil() {
         setProfile(data);
         setCareerPreferences(mapProfileToCareerPreferences(data));
 
-        // Load user's skills
         try {
           const userSkillsRes = await fetch(`${API_URL}/api/skills/user`, {
             headers: { Authorization: `Bearer ${token}` },
@@ -366,7 +353,6 @@ function Profil() {
   const parseFrenchDateInput = (value: string) => {
     if (!value) return null;
     const trimmed = value.trim();
-    // Accept dd/mm/yyyy, d/m/yyyy, dd-mm-yyyy, dd.mm.yyyy
   const match = trimmed.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
     if (!match) return null;
 
@@ -374,15 +360,12 @@ function Profil() {
   const month = Number(match[2]);
     const year = Number(match[3]);
 
-    // basic range checks
     if (month < 1 || month > 12) return null;
     if (day < 1) return null;
 
-    // check days in month (accounting for leap year Feb)
     const daysInMonth = new Date(year, month, 0).getDate();
     if (day > daysInMonth) return null;
 
-    // normalize to ISO YYYY-MM-DD
     return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   };
 
@@ -475,7 +458,6 @@ function Profil() {
   };
 
   const saveCareerPreferences = (next: CareerPreferences) => {
-    // Persist preferences in DB via API
     const persist = async () => {
       try {
         setPreferencesModalOpen(false);
@@ -492,11 +474,9 @@ function Profil() {
           const err = await res.json().catch(() => ({}));
           throw new Error(err.message || 'Impossible de sauvegarder les préférences');
         }
-        // update local state from server response
         const updated = await res.json();
         setProfile(updated);
         setCareerPreferences(mapProfileToCareerPreferences(updated));
-        // keep backward compatibility for components that listen to this event
         window.dispatchEvent(new Event('career-preferences-updated'));
       } catch (err) {
         setMessage(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
@@ -695,7 +675,6 @@ function Profil() {
     setSkillsLoading(true);
     setSkillsSearchQuery('');
     try {
-      // Fetch all available skills
       const skillsRes = await fetch(`${API_URL}/api/skills`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -703,7 +682,6 @@ function Profil() {
       const skills = await skillsRes.json();
       setAllSkills(skills);
 
-      // Fetch user's current skills
       const userSkillsRes = await fetch(`${API_URL}/api/skills/user`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -776,7 +754,6 @@ function Profil() {
     setActiveSkillInfoId((current) => (current === skillId ? null : current));
   };
 
-  // Experiences handlers (persisted in database)
   const handleSaveExperience = async (form: Experience) => {
     const id = form.id || String(Date.now());
     const startDate = parseFrenchDateInput(form.startDate);
@@ -874,20 +851,16 @@ function Profil() {
       skill.name.toLowerCase().includes(query)
     );
 
-    // Sort: exact matches first, then starts with, then contains, then alphabetical
     return filtered.sort((a, b) => {
       const aLower = a.name.toLowerCase();
       const bLower = b.name.toLowerCase();
 
-      // Exact match
       if (aLower === query) return -1;
       if (bLower === query) return 1;
 
-      // Starts with
       if (aLower.startsWith(query) && !bLower.startsWith(query)) return -1;
       if (!aLower.startsWith(query) && bLower.startsWith(query)) return 1;
 
-      // Alphabetical
       return aLower.localeCompare(bLower);
     });
   };

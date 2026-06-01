@@ -16,7 +16,6 @@ export const getUserSkills = async (userId: number) => {
 };
 
 export const updateUserSkills = async (userId: number, skillIds: number[]) => {
-  // Validate skill IDs exist
   const skills = await prisma.skill.findMany({
     where: { id: { in: skillIds } },
   });
@@ -25,15 +24,12 @@ export const updateUserSkills = async (userId: number, skillIds: number[]) => {
     throw new Error('Une ou plusieurs compétences n\'existent pas');
   }
 
-  // Remove duplicates
   const uniqueSkillIds = [...new Set(skillIds)];
 
-  // Delete existing skills for this user
   await prisma.userSkill.deleteMany({
     where: { user_id: userId },
   });
 
-  // Add new skills
   await prisma.userSkill.createMany({
     data: uniqueSkillIds.map((skillId) => ({
       user_id: userId,
@@ -45,7 +41,6 @@ export const updateUserSkills = async (userId: number, skillIds: number[]) => {
 };
 
 export const seedSkills = async () => {
-  // Check if skills already exist
   const existingCount = await prisma.skill.count();
   if (existingCount > 0) {
     console.log(`Skills already seeded (${existingCount} skills found)`);
@@ -57,7 +52,6 @@ export const seedSkills = async () => {
     ...SKILLS_LIST.softskill.map((name) => ({ name, type: 'softskill' as const })),
   ];
 
-  // Deduplicate by skill name (case-insensitive)
   const uniqueSkills = Array.from(
     new Map(
       skillsToCreate.map((skill) => [skill.name.toLowerCase(), skill])

@@ -26,7 +26,6 @@ export function HeroSection() {
           textTransform: 'uppercase',
         }}
       >
-        // FIND WHAT MATTERS
       </div>
 
       <h1

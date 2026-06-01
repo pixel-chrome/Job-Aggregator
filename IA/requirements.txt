@@ -1,4 +1,1 @@
 WeasyPrint>=57.0
-# Optional (if you use other libraries):
-# Jinja2>=3.0
-# requests>=2.0

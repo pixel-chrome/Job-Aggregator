@@ -44,7 +44,6 @@ export const updateUserSkills = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'skillIds doit être un tableau' });
     }
 
-    // Validate skillIds are numbers
     if (!skillIds.every((id) => typeof id === 'number' && id > 0)) {
       return res.status(400).json({ message: 'skillIds doit contenir des nombres positifs' });
     }

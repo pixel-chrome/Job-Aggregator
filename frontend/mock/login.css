@@ -1,4 +1,3 @@
-/* PALETTE */
 :root {
   --bg: #0a0a0a;
   --text: #ffffff;
@@ -7,7 +6,6 @@
   --surface-2: #1a1a1a;
 }
 
-/* BASE */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -27,7 +25,6 @@ button, input {
   color: inherit;
 }
 
-/* BACKGROUND */
 .bg {
   position: fixed;
   inset: 0;
@@ -58,7 +55,6 @@ button, input {
   mask-image: radial-gradient(120% 80% at 60% 20%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 70%);
 }
 
-/* PAGE */
 .page {
   position: relative;
   z-index: 1;
@@ -69,7 +65,6 @@ button, input {
   gap: 20px;
 }
 
-/* NAVBAR */
 .navbar {
   display: flex;
   align-items: center;
@@ -98,7 +93,6 @@ button, input {
   display: inline-block;
 }
 
-/* HERO */
 .hero {
   display: grid;
   grid-template-columns: 60% 40%;
@@ -164,7 +158,6 @@ button, input {
   color: rgba(255,255,255,0.7);
 }
 
-/* PARTICLES PANEL + CARD */
 .hero-right {
   position: relative;
   display: flex;
@@ -324,14 +317,12 @@ input::placeholder {
   font-weight: 700;
 }
 
-/* FOOTER */
 .footer {
   font-size: 11px;
   color: rgba(255,255,255,0.45);
   margin-top: auto;
 }
 
-/* RESPONSIVE */
 @media (max-width: 980px) {
   .hero {
     grid-template-columns: 1fr;

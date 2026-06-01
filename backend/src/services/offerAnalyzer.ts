@@ -16,7 +16,6 @@ export const generateOfferMatch = (profile: Profile, offer: Offer): string => {
 
   const matchedSkills = new Set<string>();
 
-  // match keywords against skills, summary and experience text
   for (const kw of keywords) {
     if (!kw) continue;
     for (const sk of profileSkills) {
@@ -33,7 +32,6 @@ export const generateOfferMatch = (profile: Profile, offer: Offer): string => {
 
   const matchedArray = Array.from(matchedSkills).slice(0, 6);
 
-  // pick 1-2 relevant experience snippets
   const relevantExps: string[] = [];
   for (const exp of experiences) {
     const text = `${exp?.titre || ''} ${exp?.societe || ''} ${exp?.bullets?.join(' ') || ''}`;
@@ -47,7 +45,6 @@ export const generateOfferMatch = (profile: Profile, offer: Offer): string => {
     if (relevantExps.length >= 2) break;
   }
 
-  // Build sentences
   const parts: string[] = [];
 
   const role = profile.poste || (experiences[0] && experiences[0].titre) || '';
@@ -69,7 +66,6 @@ export const generateOfferMatch = (profile: Profile, offer: Offer): string => {
     parts.push(`Par exemple : ${relevantExps.join(' ; ')}.`);
   }
 
-  // detect motivators from keywords
   const motivators: string[] = [];
   if (keywords.some((k) => k.includes('agile') || k.includes('scrum'))) motivators.push('travailler en équipe agile');
   if (keywords.some((k) => k.includes('saas') || k.includes('startup'))) motivators.push('construire des produits orientés utilisateur');
@@ -81,7 +77,6 @@ export const generateOfferMatch = (profile: Profile, offer: Offer): string => {
 
   parts.push('Je serais ravi(e) d’en discuter davantage et de montrer comment je peux contribuer à vos objectifs.');
 
-  // Join and trim result to a reasonable length (~300-500 chars)
   const result = parts.join(' ').replace(/\s+/g, ' ').trim();
   return result.length > 800 ? result.slice(0, 790) + '…' : result;
 };
@@ -90,13 +85,11 @@ export default generateOfferMatch;
 
 export const reformulateOfferMatch = (text: string, profile?: Profile, offer?: Offer): string => {
   let s = String(text || '')
-    // collapse whitespace and remove stray newlines
     .replace(/\s+/g, ' ')
     .trim();
 
   if (!s) return '';
 
-  // Common phrase refinements (small deterministic paraphrasing)
   const patterns: Array<[RegExp, string]> = [
     [/\bMon exp\u00e9rience\b/gi, 'Fort(e) de mon exp\u00e9rience'],
     [/\bJ'ai d\u00e9j\u00e0 travaill\u00e9\b/gi, "J'ai d\u00e9j\u00e0 eu l'occasion de travailler"],
@@ -109,19 +102,16 @@ export const reformulateOfferMatch = (text: string, profile?: Profile, offer?: O
     s = s.replace(re, rep);
   }
 
-  // Ensure sentences end properly and keep at most two sentences for CV brevity
   const sentences = s.split(/[.?!]+\s*/).map((x) => x.trim()).filter(Boolean);
   let result = sentences.slice(0, 2).join('. ');
   if (result && !/[\.\?\!]$/.test(result)) result = result + '.';
 
-  // Add small leading context if missing and we have profile/offer info
   if (sentences.length === 0 && profile) {
     const role = profile.poste || '';
     const title = offer?.titre || offer?.title || '';
     result = `Je suis intéressé(e) par le poste${title ? ` ${title}` : ''}${role ? ` en tant que ${role}` : ''}.`;
   }
 
-  // Final trim and length cap
   result = result.replace(/\s+/g, ' ').trim();
   return result.length > 800 ? result.slice(0, 790) + '…' : result;
 };

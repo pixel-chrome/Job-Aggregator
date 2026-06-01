@@ -2,8 +2,6 @@ import { Router } from 'express';
 import { login, register, me, updateProfileMedia, updateProfile, changePassword } from '../controllers/authController.js';
 import { requireAuth, loginLimiter, registerLimiter, mediaUploadLimiter } from '../middlewares/authMiddlewares.js';
 
-// Routes related to authentication and user profile media.
-// Sensitive endpoints are protected with rate limiters declared in authMiddlewares.
 
 const router = Router();
 

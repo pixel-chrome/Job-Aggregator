@@ -1,6 +1,5 @@
 export const SKILLS_LIST = {
   hardskill: [
-    // Frontend
     'React',
     'Vue.js',
     'Angular',
@@ -37,7 +36,6 @@ export const SKILLS_LIST = {
     'Accessibility (a11y)',
     'Progressive Web Apps',
     
-    // Backend
     'Node.js',
     'Python',
     'Java',
@@ -63,7 +61,6 @@ export const SKILLS_LIST = {
     'Dart',
     'Julia',
     
-    // Frameworks & Libraries
     'Express.js',
     'Django',
     'Flask',
@@ -98,7 +95,6 @@ export const SKILLS_LIST = {
     'Magento',
     'Shopify',
     
-    // Databases
     'MySQL',
     'PostgreSQL',
     'MongoDB',
@@ -124,7 +120,6 @@ export const SKILLS_LIST = {
     'Kafka',
     'ClickHouse',
     
-    // Mobile
     'iOS Development',
     'Android Development',
     'Xamarin',
@@ -142,7 +137,6 @@ export const SKILLS_LIST = {
     'Xcode',
     'Android Studio',
     
-    // DevOps & Cloud
     'Docker',
     'Kubernetes',
     'AWS',
@@ -186,7 +180,6 @@ export const SKILLS_LIST = {
     'Artifact Repository',
     'Infrastructure as Code',
     
-    // Data & Analytics
     'Data Science',
     'Machine Learning',
     'Deep Learning',
@@ -221,7 +214,6 @@ export const SKILLS_LIST = {
     'Prometheus',
     'DataStax',
     
-    // Testing & QA
     'Unit Testing',
     'Integration Testing',
     'End-to-End Testing',
@@ -245,7 +237,6 @@ export const SKILLS_LIST = {
     'Behave',
     'Gherkin',
     
-    // Version Control & Collaboration
     'Git',
     'GitHub',
     'GitLab',
@@ -259,7 +250,6 @@ export const SKILLS_LIST = {
     'Code Review',
     'Merge Conflicts',
     
-    // Security
     'HTTPS',
     'SSL/TLS',
     'OAuth',
@@ -280,7 +270,6 @@ export const SKILLS_LIST = {
     'SAML',
     'OpenID Connect',
     
-    // Message Queues & Event Streaming
     'RabbitMQ',
     'Apache Kafka',
     'ActiveMQ',
@@ -292,7 +281,6 @@ export const SKILLS_LIST = {
     'Azure Service Bus',
     'Apache Pulsar',
     
-    // Search & Indexing
     'Elasticsearch',
     'Lucene',
     'Solr',
@@ -300,7 +288,6 @@ export const SKILLS_LIST = {
     'Typesense',
     'Meilisearch',
     
-    // Monitoring & Logging
     'ELK Stack',
     'Elasticsearch',
     'Kibana',
@@ -316,7 +303,6 @@ export const SKILLS_LIST = {
     'Zipkin',
     'OpenTelemetry',
     
-    // API Development
     'RESTful API',
     'GraphQL',
     'gRPC',
@@ -330,7 +316,6 @@ export const SKILLS_LIST = {
     'Insomnia',
     'Apache JMeter',
     
-    // Content Management
     'WordPress',
     'Contentful',
     'Strapi',
@@ -341,7 +326,6 @@ export const SKILLS_LIST = {
     'Magento',
     'WooCommerce',
     
-    // Other Technical Skills
     'XML',
     'JSON',
     'YAML',

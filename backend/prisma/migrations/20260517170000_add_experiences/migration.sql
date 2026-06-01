@@ -1,4 +1,3 @@
--- CreateTable
 CREATE TABLE IF NOT EXISTS `experiences` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `user_id` INT UNSIGNED NOT NULL,

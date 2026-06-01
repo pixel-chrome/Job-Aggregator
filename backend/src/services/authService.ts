@@ -183,10 +183,8 @@ const validateWebsite = (value: string | null | undefined): string | null => {
     if (trimmed === null) return null;
     const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     try {
-        // eslint-disable-next-line no-new
         new URL(withProtocol);
     } catch (e) {
-        // Invalid URL - rethrow a normalized error for the API consumer
         throw new Error('Lien invalide');
     }
     return withProtocol;
@@ -296,7 +294,6 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
     if (profilePatch.username !== undefined) {
         const validatedUsername = validateUsername(profilePatch.username);
         
-        // Check if username is already taken by another user
         const existingUser = await prisma.user.findUnique({
             where: { username: validatedUsername }
         });
@@ -311,7 +308,6 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
     if (profilePatch.email !== undefined) {
         const validatedEmail = validateEmail(profilePatch.email);
         
-        // Check if email is already taken by another user
         const existingUser = await prisma.user.findUnique({
             where: { email: validatedEmail }
         });
@@ -356,25 +352,21 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
         data.location = sanitizeOptionalString(profilePatch.location, 'Localisation', 255);
     }
 
-    // apply contractTypes and locations preferences if provided
     const contractTypes = profilePatch.contractTypes;
     const locations = profilePatch.locations;
 
     if (Object.keys(data).length === 0) {
-        // Even if no scalar fields changed, we may still need to update preferences
         if (!contractTypes && !locations) {
             throw new Error('Aucune modification à appliquer');
         }
     }
 
-    // perform update in a transaction so preferences and user fields are consistent
     return prisma.$transaction(async (tx) => {
         const updated = await tx.user.update({ where: { id: userId }, data, select: publicUserSelect });
 
         if (Array.isArray(contractTypes)) {
             const normalized = Array.from(new Set(contractTypes.map((c) => String(c).trim()).filter(Boolean)));
             const t = tx as any;
-            // remove all existing user's contract prefs then insert the new set
             await t.userContractPreference.deleteMany({ where: { user_id: userId } });
             if (normalized.length > 0) {
                 const data = normalized.map((ct) => ({ user_id: userId, contract_type: ct }));
@@ -382,12 +374,10 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                     try {
                         await t.userContractPreference.createMany({ data });
                     } catch (err) {
-                        // Best-effort fallback: try per-item create and ignore individual failures
                         for (const d of data) {
                             try {
                                 await t.userContractPreference.create({ data: d });
                             } catch {
-                                // intentionally empty: ignore write errors for best-effort seeding
                             }
                         }
                     }
@@ -396,7 +386,6 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                         try {
                             await t.userContractPreference.create({ data: d });
                         } catch {
-                            // intentionally empty: ignore write errors for best-effort seeding
                         }
                     }
                 }
@@ -417,7 +406,6 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                             try {
                                 await t.userLocationPreference.create({ data: d });
                             } catch {
-                                // intentionally empty: ignore write errors for best-effort seeding
                             }
                         }
                     }
@@ -426,14 +414,12 @@ export const updateProfile = async (userId: number, profilePatch: ProfilePatch) 
                         try {
                             await t.userLocationPreference.create({ data: d });
                         } catch {
-                            // intentionally empty: ignore write errors for best-effort seeding
                         }
                     }
                 }
             }
         }
 
-        // return refreshed user with preferences
         return tx.user.findUnique({ where: { id: userId }, select: publicUserSelect });
     });
 };

@@ -282,7 +282,6 @@ function CardOffer({
         onDeleted?.(id);
       }
     } catch {
-      // ignore
     } finally {
       setDeleting(false);
     }

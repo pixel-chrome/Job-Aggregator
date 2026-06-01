@@ -30,13 +30,11 @@ function PagePrincipale() {
   const location = useLocation();
 
   useEffect(() => {
-    // If navigation provided an offerId in state, prefer it
     const stateOfferId = (location.state as any)?.offerId as string | undefined;
     if (stateOfferId) {
       setSelectedOfferId(stateOfferId);
       return;
     }
-    // Otherwise, react to query param changes
     const sp = new URLSearchParams(location.search);
     const qOffer = sp.get('offerId');
     if (qOffer) setSelectedOfferId(qOffer);
@@ -107,7 +105,6 @@ function PagePrincipale() {
                   onDisplayedCount={(c) => setDisplayedCount(c)}
                   onHeaderCollapseChange={(c) => setHeaderCollapsed(c)}
                   onFirstOffer={(id) => {
-                  // only set if nothing selected yet
                   setSelectedOfferId((cur) => cur ?? id);
                 }}
                 />

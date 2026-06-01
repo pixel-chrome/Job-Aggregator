@@ -4,7 +4,6 @@ export const FloatingParticles = () => {
   const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; size: number; delay: number; duration: number; opacity: number }>>([]);
 
   useEffect(() => {
-    // generate once after mount to avoid impure operations during render
     const list = Array.from({ length: 120 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
